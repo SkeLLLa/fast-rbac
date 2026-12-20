@@ -24,7 +24,7 @@ function setOwn(target: { [key: string]: any }, key: string, value: unknown) {
  */
 export function flatten(
   object: { [key: string]: any },
-  separator = '.'
+  separator = '.',
 ): { [key: string]: any } {
   const isValidObject = (value: {}): boolean => {
     if (!value) {
@@ -42,7 +42,7 @@ export function flatten(
   const result: { [key: string]: any } = {};
   const walker = (
     child: { [key: string]: any },
-    path: Array<string> = []
+    path: Array<string> = [],
   ): void => {
     for (const key of Object.keys(child)) {
       const value = child[key] as unknown;

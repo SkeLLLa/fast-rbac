@@ -38,7 +38,7 @@ export class RBAC {
     role: string,
     resource: string,
     operation: string,
-    rule: boolean | RBAC.WhenFn
+    rule: boolean | RBAC.WhenFn,
   ): void {
     const resRule = (this._rules[role] =
       this._rules[role] || createDict<RBAC.OperationRules>());
@@ -49,7 +49,7 @@ export class RBAC {
 
   private _addPermission(
     role: string,
-    permission: string | RBAC.ResourcePermission
+    permission: string | RBAC.ResourcePermission,
   ): void {
     if (typeof permission === 'string') {
       const [resource, operation = WILDCARD] = permission.split(SEPARATOR);
@@ -67,7 +67,7 @@ export class RBAC {
         resource,
         // `{ name: 'foo' }` without operation keeps its historical meaning.
         String(operation),
-        typeof permission.when !== 'undefined' ? permission.when : true
+        typeof permission.when !== 'undefined' ? permission.when : true,
       );
     }
   }
@@ -77,13 +77,13 @@ export class RBAC {
    */
   private static _merge(
     dst: RBAC.ResourceRules,
-    src: RBAC.ResourceRules | undefined
+    src: RBAC.ResourceRules | undefined,
   ): void {
     for (const resource of Object.keys(src || {})) {
       const opRule = (dst[resource] =
         dst[resource] || createDict<boolean | RBAC.WhenFn>());
       for (const operation of Object.keys(
-        (src as RBAC.ResourceRules)[resource]
+        (src as RBAC.ResourceRules)[resource],
       )) {
         opRule[operation] = (src as RBAC.ResourceRules)[resource][operation];
       }
@@ -149,7 +149,7 @@ export class RBAC {
             throw new Error(
               `Cyclic role inheritance between roles: ${members
                 .map((role) => JSON.stringify(role))
-                .join(', ')}`
+                .join(', ')}`,
             );
           }
           order.push(frame.role);
@@ -237,13 +237,13 @@ export class RBAC {
     role: string,
     resource: string,
     operation: string,
-    when?: RBAC.WhenFn
+    when?: RBAC.WhenFn,
   ): void {
     this._setRule(
       role,
       resource,
       operation,
-      typeof when === 'undefined' ? true : when
+      typeof when === 'undefined' ? true : when,
     );
     this._compile();
   }
@@ -305,14 +305,14 @@ export class RBAC {
     role: string,
     resource: string,
     operation: string,
-    context: TContext
+    context: TContext,
   ): Promise<boolean>;
 
   public can<TContext = any>(
     role: string,
     resource: string,
     operation: string,
-    context?: TContext
+    context?: TContext,
   ): boolean | Promise<boolean> {
     let check: unknown = false;
     const checkWhen = typeof context !== 'undefined';
@@ -351,7 +351,7 @@ export namespace RBAC {
    * Dynamic condition check function.
    */
   export type WhenFn<TContext = any> = (
-    context: TContext
+    context: TContext,
   ) => boolean | Promise<boolean>;
   /**
    * Interherence references.

@@ -1,5 +1,6 @@
-import RBAC from '../src';
 import { inspect } from 'util';
+
+import RBAC from '../src';
 
 const a = new RBAC({
   roles: {
