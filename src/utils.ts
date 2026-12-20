@@ -1,4 +1,18 @@
 /**
+ * Defines own enumerable property, even for keys like `__proto__`, where
+ * plain assignment would change the object's prototype instead.
+ * @private
+ */
+function setOwn(target: { [key: string]: any }, key: string, value: unknown) {
+  Object.defineProperty(target, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+}
+
+/**
  * @private
  */
 export function flatten(
@@ -18,21 +32,23 @@ export function flatten(
     return !isArray && isΟbject && hasKeys;
   };
 
+  const result: { [key: string]: any } = {};
   const walker = (
     child: { [key: string]: any },
     path: Array<string> = []
-  ): Object => {
-    return Object.assign(
-      {},
-      ...Object.keys(child).map((key) =>
-        isValidObject(child[key])
-          ? walker(child[key], path.concat([key]))
-          : { [path.concat([key]).join(separator)]: child[key] as unknown }
-      )
-    ) as Object;
+  ): void => {
+    for (const key of Object.keys(child)) {
+      const value = child[key] as unknown;
+      if (isValidObject(value as {})) {
+        walker(value as { [key: string]: any }, path.concat([key]));
+      } else {
+        setOwn(result, path.concat([key]).join(separator), value);
+      }
+    }
   };
 
-  return { ...walker(object) };
+  walker(object);
+  return result;
 }
 
 /**
@@ -45,9 +61,12 @@ export function mergeRoles(
   for (const src of srcs) {
     for (const [key, val] of Object.entries(src)) {
       if (typeof val === 'object') {
-        dst[key] = { ...dst[key], ...val } as Object;
+        const prev = Object.prototype.hasOwnProperty.call(dst, key)
+          ? (dst[key] as Object)
+          : undefined;
+        setOwn(dst, key, { ...prev, ...val });
       } else {
-        dst[key] = val as unknown;
+        setOwn(dst, key, val);
       }
     }
   }
