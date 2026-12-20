@@ -123,67 +123,55 @@ describe('inheritance', () => {
   });
 
   describe('malformed inheritance fails closed', () => {
-    test('inheritance inside a cycle is ignored', () => {
-      const rbac = new RBAC({
-        roles: {
-          a: { can: ['x:read'], inherits: ['b', 'ext'] },
-          b: { can: ['y:read'], inherits: ['a'] },
-          ext: { can: ['e:read'] },
-          c: { can: ['z:read'] },
-          d: { can: [], inherits: ['a'] },
-        },
-      });
-      expect(rbac.can('a', 'x', 'read')).toEqual(true);
-      expect(rbac.can('b', 'y', 'read')).toEqual(true);
-      expect(rbac.can('a', 'y', 'read')).toEqual(false);
-      expect(rbac.can('b', 'x', 'read')).toEqual(false);
-      expect(rbac.can('a', 'z', 'read')).toEqual(false);
-      expect(rbac.can('b', 'z', 'read')).toEqual(false);
-      expect(rbac.can('a', 'x', 'delete')).toEqual(false);
-      // parents outside the cycle still apply
-      expect(rbac.can('a', 'e', 'read')).toEqual(true);
-      expect(rbac.can('b', 'e', 'read')).toEqual(false);
-      // a role inheriting a cycle member gets that member's rules only
-      expect(rbac.can('d', 'x', 'read')).toEqual(true);
-      expect(rbac.can('d', 'e', 'read')).toEqual(true);
-      expect(rbac.can('d', 'y', 'read')).toEqual(false);
-    });
-
-    test('cycle result does not depend on declaration order', () => {
-      const a = { can: ['x:read'], inherits: ['b'] };
+    test('cycle is rejected with the roles in it', () => {
+      const a = { can: ['x:read'], inherits: ['b', 'ext'] };
       const b = { can: ['y:read'], inherits: ['a'] };
-      for (const roles of [
-        { a, b },
-        { b, a },
-      ]) {
-        const rbac = new RBAC({ roles });
-        expect(rbac.can('a', 'y', 'read')).toEqual(false);
-        expect(rbac.can('b', 'x', 'read')).toEqual(false);
-      }
+      const ext = { can: ['e:read'] };
+      expect(() => new RBAC({ roles: { a, b, ext } })).toThrow(
+        new Error('Cyclic role inheritance between roles: "a", "b"')
+      );
+      expect(() => new RBAC({ roles: { ext, b, a } })).toThrow(
+        new Error('Cyclic role inheritance between roles: "b", "a"')
+      );
     });
 
-    test('longer cycle through an inherit-only role', () => {
-      const rbac = new RBAC({
-        roles: {
-          a: { can: ['x:*'], inherits: ['c'] },
-          b: { can: [], inherits: ['a'] },
-          c: { can: [], inherits: ['b'] },
-          top: { can: [], inherits: ['c'] },
-        },
-      });
-      expect(rbac.can('a', 'x', 'read')).toEqual(true);
-      expect(rbac.can('c', 'x', 'read')).toEqual(false);
-      expect(rbac.can('b', 'x', 'read')).toEqual(false);
-      expect(rbac.can('c', 'y', 'read')).toEqual(false);
-      expect(rbac.can('top', 'x', 'read')).toEqual(false);
+    test('longer cycle through inherit-only roles is rejected', () => {
+      const roles = {
+        a: { can: ['x:*'], inherits: ['c'] },
+        b: { can: [], inherits: ['a'] },
+        c: { can: [], inherits: ['b'] },
+        top: { can: [], inherits: ['c'] },
+      };
+      // roles inheriting the cycle (top) are not listed
+      expect(() => new RBAC({ roles })).toThrow(
+        new Error('Cyclic role inheritance between roles: "a", "c", "b"')
+      );
     });
 
-    test('self inheritance is ignored', () => {
-      const rbac = new RBAC({
-        roles: { a: { can: ['x:read'], inherits: ['a'] } },
-      });
-      expect(rbac.can('a', 'x', 'read')).toEqual(true);
-      expect(rbac.can('a', 'x', 'write')).toEqual(false);
+    test('self inheritance is rejected', () => {
+      expect(
+        () =>
+          new RBAC({
+            roles: {
+              ok: { can: ['z:read'] },
+              a: { can: ['x:read'], inherits: ['ok', 'a'] },
+            },
+          })
+      ).toThrow(new Error('Cyclic role inheritance between roles: "a"'));
+    });
+
+    test('cycle check does not reject diamonds', () => {
+      expect(
+        () =>
+          new RBAC({
+            roles: {
+              base: { can: ['x:read'] },
+              left: { can: [], inherits: ['base'] },
+              right: { can: [], inherits: ['base'] },
+              child: { can: [], inherits: ['left', 'right', 'base'] },
+            },
+          })
+      ).not.toThrow();
     });
 
     test('unknown parent contributes nothing', () => {
