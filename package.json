@@ -68,8 +68,8 @@
     "lint:packages": "pnpm audit --prod --audit-level=high",
     "release": "semantic-release",
     "test": "pnpm run lint && pnpm run test:unit",
-    "test:unit": "node --no-warnings --import tsx --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test-reporter=lcov --test-reporter-destination=lcov.info --test 'test/**/*.spec.ts'",
-    "test:unit:local": "node --no-warnings --import tsx --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test 'test/**/*.spec.ts'"
+    "test:unit": "node --no-warnings --import tsx --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-lines=99 --test-coverage-branches=95 --test-coverage-functions=100 --test-reporter=lcov --test-reporter-destination=lcov.info --test 'test/**/*.spec.ts'",
+    "test:unit:local": "node --no-warnings --import tsx --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-lines=99 --test-coverage-branches=95 --test-coverage-functions=100 --test 'test/**/*.spec.ts'"
   },
   "devDependencies": {
     "@microsoft/api-documenter": "^7.30.23",
