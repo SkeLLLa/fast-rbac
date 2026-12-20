@@ -68,8 +68,8 @@
     "lint:packages": "pnpm audit --prod --audit-level=high",
     "release": "semantic-release",
     "test": "pnpm run lint && pnpm run test:unit",
-    "test:unit": "node --no-warnings --import tsx --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=lcov.info --test test/** --test-coverage-exclude=test/**",
-    "test:unit:local": "node --no-warnings --import tsx --experimental-test-coverage --test test/** --test-coverage-exclude=test/**"
+    "test:unit": "node --no-warnings --import tsx --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test-reporter=lcov --test-reporter-destination=lcov.info --test 'test/**/*.spec.ts'",
+    "test:unit:local": "node --no-warnings --import tsx --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test 'test/**/*.spec.ts'"
   },
   "devDependencies": {
     "@microsoft/api-documenter": "^7.30.23",
@@ -85,6 +85,7 @@
     "@tsconfig/strictest": "^2.0.9",
     "@types/node": "^26.6.12",
     "conventional-changelog-conventionalcommits": "9.3.1",
+    "esbuild": "^0.28.2",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",

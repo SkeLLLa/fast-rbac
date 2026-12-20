@@ -208,6 +208,9 @@ importers:
       conventional-changelog-conventionalcommits:
         specifier: 9.3.1
         version: 9.3.1
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
       oxfmt:
         specifier: ^0.83.0
         version: 0.83.0
