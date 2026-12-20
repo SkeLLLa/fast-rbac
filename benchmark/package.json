@@ -1,0 +1,16 @@
+{
+  "name": "fast-rbac-benchmark",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Benchmark fast-rbac against other RBAC libraries",
+  "license": "MIT",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@rbac/rbac": "*",
+    "benchmark": "*",
+    "easy-rbac": "*",
+    "rbac": "*"
+  }
+}

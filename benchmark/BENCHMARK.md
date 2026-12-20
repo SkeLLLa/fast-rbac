@@ -6,23 +6,24 @@
 
 Just execute:
 
-```
-npm run benchmark
+```sh
+pnpm run benchmark
 ```
 
-and it will do all the stuff four you.
+and it will build the library, install the competitor libraries and run the benchmark.
 
 ### Manually
 
-Before you run benchmark you should install other rbac lib dependencies. You may add your own libs to test.
+Before you run benchmark you should build the library and install other rbac lib dependencies (listed in `benchmark/package.json`, kept out of the main lockfile). You may add your own libs to test.
 
-```
-npm i --no-save easy-rbac @rbac/rbac rbac benchmark
+```sh
+pnpm run build:lib
+pnpm --dir benchmark install --ignore-workspace
 ```
 
 After you may run it by the following command:
 
-```
+```sh
 node benchmark/index.js
 ```
 

@@ -1,0 +1,7 @@
+trustPolicy: no-downgrade
+minimumReleaseAge: 4320
+allowBuilds:
+  esbuild: true
+  unrs-resolver: true
+overrides:
+  semver@>=7.0.0 <7.8.6: ^7.8.6
