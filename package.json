@@ -33,26 +33,24 @@
     "dist",
     "!dist/tsdoc-metadata.json"
   ],
-  "type": "commonjs",
-  "main": "dist/index.js",
-  "module": "dist/index.mjs",
-  "types": "dist/index.d.ts",
+  "type": "module",
+  "main": "dist/index.cjs",
+  "module": "dist/index.js",
+  "types": "dist/index.d.cts",
   "exports": {
     ".": {
       "import": {
-        "types": "./dist/index.d.mts",
-        "default": "./dist/index.mjs"
-      },
-      "require": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
       }
     },
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "main": "dist/index.js",
-    "typings": "dist/index.d.ts",
     "access": "public",
     "provenance": true
   },
@@ -68,8 +66,8 @@
     "lint:packages": "pnpm audit --prod --audit-level=high",
     "release": "semantic-release",
     "test": "pnpm run lint && pnpm run test:unit",
-    "test:unit": "node --no-warnings --import tsx --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-lines=99 --test-coverage-branches=95 --test-coverage-functions=100 --test-reporter=lcov --test-reporter-destination=lcov.info --test 'test/**/*.spec.ts'",
-    "test:unit:local": "node --no-warnings --import tsx --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-lines=99 --test-coverage-branches=95 --test-coverage-functions=100 --test 'test/**/*.spec.ts'"
+    "test:unit": "node --no-warnings --import tsx --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test-reporter=lcov --test-reporter-destination=lcov.info --test 'test/**/*.spec.ts'",
+    "test:unit:local": "node --no-warnings --import tsx --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test 'test/**/*.spec.ts'"
   },
   "devDependencies": {
     "@microsoft/api-documenter": "^7.30.23",

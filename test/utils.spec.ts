@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { mergeRoles, flatten } from '../src/utils';
+import { mergeRoles, flatten } from '../src/utils.js';
 
 void describe('utils', () => {
   void describe('mergeRoles', () => {

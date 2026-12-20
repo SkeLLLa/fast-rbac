@@ -1,17 +1,21 @@
 import { transformSync } from 'esbuild';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
 
-import RBAC from '../src/index';
-import * as utils from '../src/utils';
-import { flatten, mergeRoles } from '../src/utils';
+import RBAC from '../src/index.js';
+import * as utils from '../src/utils.js';
+import { flatten, mergeRoles } from '../src/utils.js';
 
 type Utils = typeof utils;
 
-const UTILS_SOURCE = readFileSync(join(__dirname, '../src/utils.ts'), 'utf8');
+const UTILS_SOURCE = readFileSync(
+  join(import.meta.dirname, '../src/utils.ts'),
+  'utf8',
+);
 
 /**
  * src/utils.ts down-leveled to ES2015, where object spread would need a
@@ -26,7 +30,7 @@ function loadUtilsEs2015(): { code: string; module: Utils } {
   });
   const file = join(mkdtempSync(join(tmpdir(), 'fast-rbac-')), 'utils.js');
   writeFileSync(file, code);
-  return { code, module: require(file) as Utils };
+  return { code, module: createRequire(import.meta.url)(file) as Utils };
 }
 
 const PROTO_KEYS = ['__proto__', 'constructor', 'prototype', 'hasOwnProperty'];

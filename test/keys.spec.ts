@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import RBAC from '../src/index';
+import RBAC from '../src/index.js';
 
 void describe('rule keys', () => {
   void it('a `:` in a resource does not grant another role', () => {

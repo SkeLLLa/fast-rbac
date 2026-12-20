@@ -55,7 +55,7 @@ pnpm i fast-rbac --save
 - Wildcard rules support
 - Inheritance support
 - Typescript support
-- ESM and CommonJS builds with bundled type definitions
+- ES module build with bundled type definitions, also loadable with `require()`
 - It's fast
 
 ---
@@ -64,9 +64,8 @@ pnpm i fast-rbac --save
 
 ### Browser support
 
-The package ships an ES module build (`dist/index.mjs`, exposed via the `import` condition of `exports` and the `module` field) with no Node.js-specific APIs, so it can be used directly by bundlers (Vite, webpack, Rollup, esbuild) or in browsers that support ES modules.
-
-The CommonJS build (`dist/index.js`) is exposed via the `require` condition and the `main` field.
+The package ships both an ES module build (`dist/index.js`) and a CommonJS build (`dist/index.cjs`), each with its own type declarations, selected through the `exports` map (`import` / `require`).
+Neither uses Node.js-specific APIs, so the ES module build can be used directly by bundlers (Vite, webpack, Rollup, esbuild) or in browsers that support ES modules.
 
 ### Benchmark results
 
@@ -179,7 +178,7 @@ Tool versions (Node.js, pnpm, workflow linters) are pinned in `.mise.toml`:
 ```sh
 mise install
 pnpm install
-pnpm build      # bundle ESM + CJS with tsdown and generate API docs
+pnpm build      # bundle with tsdown and generate API docs
 pnpm lint       # oxlint, oxfmt --check and pnpm audit
 pnpm test:unit  # node:test with coverage
 ```

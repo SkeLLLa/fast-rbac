@@ -4,7 +4,7 @@ const Benchmark = require('benchmark');
 const rbacrbac = require('@rbac/rbac');
 const PopularRBAC = require('rbac').RBAC;
 const EasyRBAC = require('easy-rbac');
-const FastRBAC = require('../dist').default;
+const FastRBAC = require('../dist/index.cjs').default;
 
 const suite = new Benchmark.Suite();
 

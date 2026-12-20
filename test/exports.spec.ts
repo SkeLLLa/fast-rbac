@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { name } from '../package.json';
-import module, { RBAC } from '../src/index';
+import pkg from '../package.json' with { type: 'json' };
+import module, { RBAC } from '../src/index.js';
 
-void describe(name, () => {
+void describe(pkg.name, () => {
   void it('module exported', () => {
     assert.notStrictEqual(module, undefined);
   });
