@@ -74,10 +74,9 @@ jobs:
           fail_ci_if_error: false
           verbose: true
   osv:
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@b1d267aea5211fa648d9d442fa64b90dbdcbdd36 # v2.7.0
-    with:
-      scan-args: |-
-        ./
+    # Full scan: the -pr workflow diffs against a pull request base, which
+    # a push to a release branch doesn't have.
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@b1d267aea5211fa648d9d442fa64b90dbdcbdd36 # v2.7.0
     permissions:
       security-events: write
       actions: read

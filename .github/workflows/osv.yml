@@ -1,19 +1,17 @@
 name: 'OSV'
 
+# Diff scan for pull requests only; pushes and the weekly schedule run the
+# full scan in osv-schedule.yml.
 on:
-  push:
-    branches: ['master']
   pull_request:
     branches: ['master']
-  schedule:
-    - cron: '30 22 * * 5'
 
 permissions:
   contents: read
 
 concurrency:
   group: osv-pr-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   scan-pr:
