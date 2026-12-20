@@ -1,36 +1,31 @@
-import { describe, test, afterEach } from 'node:test';
-import assert from 'node:assert/strict';
+import { describe, test, afterEach, expect } from '@jest/globals';
 import RBAC from '../src/index';
 import { flatten, mergeRoles } from '../src/utils';
 
 const PROTO_KEYS = ['__proto__', 'constructor', 'prototype', 'hasOwnProperty'];
 
-function assertNoPollution(): void {
+function assertPrototypesIntact(): void {
   const probe = {} as Record<string, unknown>;
-  for (const key of ['polluted', 'read', 'x', 'foo']) {
-    assert.equal(probe[key], undefined, `Object.prototype.${key} polluted`);
-    assert.equal(
-      (Object as unknown as Record<string, unknown>)[key],
-      undefined,
-      `Object.${key} polluted`
-    );
+  for (const key of ['injected', 'read', 'x', 'foo']) {
+    expect(probe[key]).toBeUndefined();
+    expect((Object as unknown as Record<string, unknown>)[key]).toBeUndefined();
   }
 }
 
 describe('hardening', () => {
   afterEach(() => {
-    for (const key of ['polluted', 'read', 'x', 'foo']) {
+    for (const key of ['injected', 'read', 'x', 'foo']) {
       delete (Object.prototype as unknown as Record<string, unknown>)[key];
       delete (Object as unknown as Record<string, unknown>)[key];
     }
   });
 
-  describe('prototype pollution', () => {
+  describe('reserved property names', () => {
     test('wildcard memoization with a `__proto__` resource', () => {
       const rbac = new RBAC({ roles: { admin: { can: ['*'] } } });
-      assert.equal(rbac.can('admin', '__proto__', 'polluted'), true);
-      assert.equal(rbac.can('admin', 'constructor', 'polluted'), true);
-      assertNoPollution();
+      expect(rbac.can('admin', '__proto__', 'injected')).toEqual(true);
+      expect(rbac.can('admin', 'constructor', 'injected')).toEqual(true);
+      assertPrototypesIntact();
     });
 
     test('`add` with special role/resource names', () => {
@@ -38,11 +33,11 @@ describe('hardening', () => {
       rbac.add('__proto__', 'x', 'read');
       rbac.add('user', '__proto__', 'read');
       rbac.add('user', 'constructor', 'x');
-      assertNoPollution();
-      assert.equal(rbac.can('__proto__', 'x', 'read'), true);
-      assert.equal(rbac.can('user', '__proto__', 'read'), true);
-      assert.equal(rbac.can('user', 'constructor', 'x'), true);
-      assert.equal(rbac.can('user', 'constructor', 'read'), false);
+      assertPrototypesIntact();
+      expect(rbac.can('__proto__', 'x', 'read')).toEqual(true);
+      expect(rbac.can('user', '__proto__', 'read')).toEqual(true);
+      expect(rbac.can('user', 'constructor', 'x')).toEqual(true);
+      expect(rbac.can('user', 'constructor', 'read')).toEqual(false);
     });
 
     test('roles parsed from JSON with special names', () => {
@@ -51,11 +46,11 @@ describe('hardening', () => {
           ' "user": {"can": ["__proto__:read"], "inherits": ["__proto__"]}}'
       ) as RBAC.Options['roles'];
       const rbac = new RBAC({ roles });
-      assertNoPollution();
-      assert.equal(rbac.can('__proto__', 'foo', 'read'), true);
-      assert.equal(rbac.can('user', 'foo', 'read'), true);
-      assert.equal(rbac.can('user', '__proto__', 'read'), true);
-      assert.equal(rbac.can('user', 'bar', 'read'), false);
+      assertPrototypesIntact();
+      expect(rbac.can('__proto__', 'foo', 'read')).toEqual(true);
+      expect(rbac.can('user', 'foo', 'read')).toEqual(true);
+      expect(rbac.can('user', '__proto__', 'read')).toEqual(true);
+      expect(rbac.can('user', 'bar', 'read')).toEqual(false);
     });
 
     test('roles named like Object.prototype members are not implicitly defined', () => {
@@ -63,11 +58,11 @@ describe('hardening', () => {
         roles: { user: { can: ['foo:read'], inherits: PROTO_KEYS } },
       });
       for (const key of PROTO_KEYS) {
-        assert.equal(rbac.can(key, 'foo', 'read'), false);
-        assert.equal(rbac.can('user', key, 'read'), false);
+        expect(rbac.can(key, 'foo', 'read')).toEqual(false);
+        expect(rbac.can('user', key, 'read')).toEqual(false);
       }
-      assert.equal(rbac.can('user', 'foo', 'read'), true);
-      assert.equal(rbac.can('user', 'foo', 'toString'), false);
+      expect(rbac.can('user', 'foo', 'read')).toEqual(true);
+      expect(rbac.can('user', 'foo', 'toString')).toEqual(false);
     });
 
     test('mergeRoles keeps `__proto__` as own data', () => {
@@ -75,10 +70,10 @@ describe('hardening', () => {
         {},
         JSON.parse('{"__proto__": {"x": 1}, "a": 1}') as Record<string, unknown>
       );
-      assert.equal(Object.getPrototypeOf(dst), Object.prototype);
-      assert.deepEqual(Object.keys(dst), ['__proto__', 'a']);
-      assert.equal((dst as Record<string, unknown>).x, undefined);
-      assertNoPollution();
+      expect(Object.getPrototypeOf(dst)).toBe(Object.prototype);
+      expect(Object.keys(dst)).toEqual(['__proto__', 'a']);
+      expect((dst as Record<string, unknown>).x).toBeUndefined();
+      assertPrototypesIntact();
     });
 
     test('flatten keeps a top-level `__proto__` key', () => {
@@ -89,25 +84,25 @@ describe('hardening', () => {
         >,
         ':'
       );
-      assert.equal(Object.getPrototypeOf(flat), Object.prototype);
-      assert.deepEqual(Object.keys(flat), ['__proto__', 'a:b']);
+      expect(Object.getPrototypeOf(flat)).toBe(Object.prototype);
+      expect(Object.keys(flat)).toEqual(['__proto__', 'a:b']);
     });
   });
 
   describe('remove', () => {
     test('unknown role is a no-op', () => {
       const rbac = new RBAC({ roles: { user: { can: ['foo:read'] } } });
-      assert.doesNotThrow(() => rbac.remove('nobody', 'foo', 'read'));
-      assert.doesNotThrow(() => rbac.remove('nobody', 'foo'));
-      assert.doesNotThrow(() => rbac.remove('nobody', '*', 'read'));
-      assert.doesNotThrow(() => rbac.remove('nobody'));
-      assert.equal(rbac.can('user', 'foo', 'read'), true);
+      expect(() => rbac.remove('nobody', 'foo', 'read')).not.toThrow();
+      expect(() => rbac.remove('nobody', 'foo')).not.toThrow();
+      expect(() => rbac.remove('nobody', '*', 'read')).not.toThrow();
+      expect(() => rbac.remove('nobody')).not.toThrow();
+      expect(rbac.can('user', 'foo', 'read')).toEqual(true);
     });
 
     test('unknown resource is a no-op', () => {
       const rbac = new RBAC({ roles: { user: { can: ['foo:read'] } } });
-      assert.doesNotThrow(() => rbac.remove('user', 'bar', 'read'));
-      assert.equal(rbac.can('user', 'foo', 'read'), true);
+      expect(() => rbac.remove('user', 'bar', 'read')).not.toThrow();
+      expect(rbac.can('user', 'foo', 'read')).toEqual(true);
     });
 
     test('inherit-only role', () => {
@@ -117,20 +112,20 @@ describe('hardening', () => {
           editor: { can: [], inherits: ['user'] },
         },
       });
-      assert.doesNotThrow(() => rbac.remove('editor', 'foo', 'read'));
+      expect(() => rbac.remove('editor', 'foo', 'read')).not.toThrow();
       // inherited rules are not removed by removing a single own rule
-      assert.equal(rbac.can('editor', 'foo', 'read'), true);
+      expect(rbac.can('editor', 'foo', 'read')).toEqual(true);
     });
   });
 
   describe('malformed role definitions fail closed', () => {
     test('null/undefined options and roles', () => {
-      assert.doesNotThrow(() => new RBAC(undefined));
-      assert.doesNotThrow(() => new RBAC(null as unknown as RBAC.Options));
-      assert.doesNotThrow(
+      expect(() => new RBAC(undefined)).not.toThrow();
+      expect(() => new RBAC(null as unknown as RBAC.Options)).not.toThrow();
+      expect(
         () => new RBAC({ roles: null as unknown as RBAC.Options['roles'] })
-      );
-      assert.equal(new RBAC().can('user', 'foo', 'read'), false);
+      ).not.toThrow();
+      expect(new RBAC().can('user', 'foo', 'read')).toEqual(false);
     });
 
     test('missing or invalid `can` and permission entries', () => {
@@ -150,12 +145,12 @@ describe('hardening', () => {
           },
         },
       });
-      assert.equal(rbac.can('a', 'foo', 'read'), false);
-      assert.equal(rbac.can('b', 'foo', 'read'), false);
-      assert.equal(rbac.can('c', 'foo', 'read'), false);
-      assert.equal(rbac.can('d', 'ok', 'read'), true);
-      assert.equal(rbac.can('d', 'undefined', 'read'), false);
-      assert.equal(rbac.can('d', 'foo', 'read'), false);
+      expect(rbac.can('a', 'foo', 'read')).toEqual(false);
+      expect(rbac.can('b', 'foo', 'read')).toEqual(false);
+      expect(rbac.can('c', 'foo', 'read')).toEqual(false);
+      expect(rbac.can('d', 'ok', 'read')).toEqual(true);
+      expect(rbac.can('d', 'undefined', 'read')).toEqual(false);
+      expect(rbac.can('d', 'foo', 'read')).toEqual(false);
     });
 
     test('non-function `when` denies instead of throwing', async () => {
@@ -173,17 +168,17 @@ describe('hardening', () => {
           },
         },
       });
-      assert.equal(rbac.can('user', 'foo', 'read'), false);
-      assert.equal(await rbac.can('user', 'foo', 'read', {}), false);
-      assert.equal(rbac.can('user', 'bar', 'read'), false);
-      assert.equal(await rbac.can('user', 'bar', 'read', {}), false);
+      expect(rbac.can('user', 'foo', 'read')).toEqual(false);
+      expect(await rbac.can('user', 'foo', 'read', {})).toEqual(false);
+      expect(rbac.can('user', 'bar', 'read')).toEqual(false);
+      expect(await rbac.can('user', 'bar', 'read', {})).toEqual(false);
     });
 
     test('`add` with a non-function `when` denies', async () => {
       const rbac = new RBAC();
       rbac.add('user', 'foo', 'read', null as unknown as RBAC.WhenFn);
-      assert.equal(rbac.can('user', 'foo', 'read'), false);
-      assert.equal(await rbac.can('user', 'foo', 'read', {}), false);
+      expect(rbac.can('user', 'foo', 'read')).toEqual(false);
+      expect(await rbac.can('user', 'foo', 'read', {})).toEqual(false);
     });
   });
 
@@ -202,24 +197,20 @@ describe('hardening', () => {
           editor: { can: [], inherits: ['owner'] },
         },
       });
-      assert.equal(
-        await rbac.can('editor', 'doc', 'read', { mine: false }),
+      expect(await rbac.can('editor', 'doc', 'read', { mine: false })).toEqual(
         false
       );
-      assert.equal(
-        typeof rbac['_rulesCompiled']['editor:doc:read'],
+      expect(typeof rbac['_rulesCompiled']['editor:doc:read']).toEqual(
         'function'
       );
-      assert.equal(
-        await rbac.can('editor', 'doc', 'read', { mine: false }),
+      expect(await rbac.can('editor', 'doc', 'read', { mine: false })).toEqual(
         false
       );
-      assert.equal(
-        await rbac.can('editor', 'doc', 'read', { mine: true }),
+      expect(await rbac.can('editor', 'doc', 'read', { mine: true })).toEqual(
         true
       );
       // without context the condition is not evaluated (documented behavior)
-      assert.equal(rbac.can('editor', 'doc', 'read'), true);
+      expect(rbac.can('editor', 'doc', 'read')).toEqual(true);
     });
   });
 });
