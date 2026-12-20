@@ -1,0 +1,33 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/tsdoc/v0/tsdoc.schema.json",
+  "tagDefinitions": [
+    {
+      "syntaxKind": "block",
+      "tagName": "@default"
+    },
+    {
+      "syntaxKind": "block",
+      "tagName": "@description"
+    },
+    {
+      "syntaxKind": "modifier",
+      "tagName": "@implements"
+    },
+    {
+      "syntaxKind": "modifier",
+      "tagName": "@private"
+    },
+    {
+      "syntaxKind": "modifier",
+      "tagName": "@static"
+    },
+    {
+      "syntaxKind": "block",
+      "tagName": "@type"
+    },
+    {
+      "syntaxKind": "block",
+      "tagName": "@version"
+    }
+  ]
+}

@@ -5,14 +5,11 @@
 
 [![NPM Version](https://img.shields.io/npm/v/fast-rbac.svg)](https://www.npmjs.com/package/fast-rbac)
 [![Downloads Count](https://img.shields.io/npm/dm/fast-rbac.svg)](https://www.npmjs.com/package/fast-rbac)
-[![Vunerabilities Count](https://snyk.io/test/npm/fast-rbac/badge.svg)](https://www.npmjs.com/package/fast-rbac)
-[![Build Status](https://github.com/SkeLLLa/fast-rbac/workflows/build/badge.svg)](https://github.com/SkeLLLa/fast-rbac/commits/master)
-[![License](https://img.shields.io/npm/l/fast-rbac.svg)](https://gitlab.com/m03geek/fast-rbac/blob/master/LICENSE)
-[![Codecov Coverage](https://codecov.io/gh/SkeLLLa/fast-rbac/branch/master/graph/badge.svg?token=wLjMou8TT7)](https://codecov.io/gh/SkeLLLa/fast-rbac)
-[![LGTM Alerts](https://img.shields.io/lgtm/alerts/github/SkeLLLa/fast-rbac.svg)](https://lgtm.com/projects/g/SkeLLLa/fast-rbac/)
-[![LGTM Grade](https://img.shields.io/lgtm/grade/javascript/github/SkeLLLa/fast-rbac.svg)](https://lgtm.com/projects/g/SkeLLLa/fast-rbac/)
+[![Build Status](https://github.com/SkeLLLa/fast-rbac/workflows/release/badge.svg)](https://github.com/SkeLLLa/fast-rbac/actions)
+[![License](https://img.shields.io/npm/l/fast-rbac.svg)](https://github.com/SkeLLLa/fast-rbac/blob/master/LICENSE)
+[![Codecov](https://img.shields.io/codecov/c/gh/SkeLLLa/fast-rbac.svg)](https://codecov.io/gh/SkeLLLa/fast-rbac)
+[![Socket Badge](https://socket.dev/api/badge/npm/package/fast-rbac)](https://socket.dev/npm/package/fast-rbac)
 
-<!-- [![Coverage Status](https://gitlab.com/m03geek/fast-rbac/badges/master/coverage.svg)](https://gitlab.com/m03geek/fast-rbac/commits/master) -->
 </div>
 
 Implementation of RBAC module tuned to be fast
@@ -36,16 +33,19 @@ Main rules:
   - [Usage](#usage)
   - [ToDo List](#todo-list)
   - [Docs](#docs)
+  - [Development](#development)
   - [Changelog](#changelog)
   - [Security](#security)
   - [Repos info](#repos-info)
   - [See also](#see-also)
+  - [Support Ukraine](#support-ukraine)
   - [License](#license)
 
 ## Installation
 
 ```sh
 npm i fast-rbac --save
+pnpm i fast-rbac --save
 ```
 
 <sub>[Back to top](#toc)</sub>
@@ -55,21 +55,18 @@ npm i fast-rbac --save
 - Wildcard rules support
 - Inheritance support
 - Typescript support
-- Prebuilt browser amd and system modules
+- ESM and CommonJS builds with bundled type definitions
 - It's fast
 
 ---
 
-- Node.js `>=8.0.0`.
+- Node.js `>=22.19.0`.
 
 ### Browser support
 
-For using this lib in browser it provides three options:
+The package ships an ES module build (`dist/index.mjs`, exposed via the `import` condition of `exports` and the `module` field) with no Node.js-specific APIs, so it can be used directly by bundlers (Vite, webpack, Rollup, esbuild) or in browsers that support ES modules.
 
-- AMD-style: `dist/browser/rbac.bundle.amd.js`
-- System-style: `dist/browser/rbac.bundle.amd.js`
-- ES6: `dist/browser/index.js` (`module` property is set for using with rollup and webpack)
-- IIFE: `dist/browser/rbac.bundle.js` and `dist/browser/rbac.bundle.min.js` (not tested, it may not work properly)
+The CommonJS build (`dist/index.js`) is exposed via the `require` condition and the `main` field.
 
 ### Benchmark results
 
@@ -168,13 +165,29 @@ PRs welcome!
 
 ## Docs
 
-See [docs](docs/README.md).
+See [API docs](docs/api/index.md).
+
+<sub>[Back to top](#toc)</sub>
+
+## Development
+
+Tool versions (Node.js, pnpm, workflow linters) are pinned in `.mise.toml`:
+
+```sh
+mise install
+pnpm install
+pnpm build      # bundle ESM + CJS with tsdown and generate API docs
+pnpm lint       # oxlint, oxfmt --check and pnpm audit
+pnpm test:unit  # node:test with coverage
+```
+
+See [CONTRIBUTING](CONTRIBUTING.md).
 
 <sub>[Back to top](#toc)</sub>
 
 ## Changelog
 
-See [changelog](CHANGELOG.md).
+See [changelog](docs/CHANGELOG.md).
 
 <sub>[Back to top](#toc)</sub>
 
@@ -201,6 +214,14 @@ Thanks to Nuryudi BREAKDOWN ([@bakayaroww](https://github.com/bakayaroww)) for r
 - [easy-rbac](https://www.npmjs.com/package/easy-rbac)
 
 <sub>[Back to top](#toc)</sub>
+
+## Support Ukraine
+
+If `fast-rbac` is useful to you and you want to say thanks, please consider supporting Ukrainian defenders instead of sending money to the author.
+
+[![Come Back Alive](resources/badges/donate-come-back-alive.svg)](https://savelife.in.ua/en/donate-en/)
+[![Sternenko Fund](resources/badges/donate-sternenko-fund.svg)](https://www.sternenkofund.org/en/donate)
+[![Prytula Foundation](resources/badges/donate-prytula-foundation.svg)](https://prytulafoundation.org/en/donation)
 
 ## License
 
