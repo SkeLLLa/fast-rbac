@@ -73,52 +73,66 @@ export class RBAC {
   }
 
   /**
-   * Roles whose own rules make up the role's permissions, in merge order:
-   * ancestors first (depth-first, parents in declared order), the role last.
-   * Each role is visited once, so self references, cycles and repeated
-   * ancestors are skipped instead of recursing forever.
+   * Roles whose own rules make up the role's inherited permissions, in merge
+   * order (later entries override earlier ones). For each parent, in
+   * `inherits` order, come the parent's own lineage and then the parent, so a
+   * role shared by several parents is merged once per path, as before.
+   * A parent that is already on the current path (self reference or cycle)
+   * is skipped instead of recursing forever.
    */
   private _lineage(role: string): Array<string> {
     const order: Array<string> = [];
-    const visited = createDict<boolean>();
-    const visit = (current: string): void => {
-      if (visited[current]) {
-        return;
+    const onPath = createDict<boolean>();
+    const stack: Array<{ role: string; next: number }> = [{ role, next: 0 }];
+    onPath[role] = true;
+    while (stack.length !== 0) {
+      const frame = stack[stack.length - 1];
+      const parents = this._inherits[frame.role] || [];
+      if (frame.next < parents.length) {
+        const parent = parents[frame.next++];
+        if (!onPath[parent]) {
+          onPath[parent] = true;
+          stack.push({ role: parent, next: 0 });
+        }
+      } else {
+        stack.pop();
+        delete onPath[frame.role];
+        if (stack.length !== 0) {
+          order.push(frame.role);
+        }
       }
-      visited[current] = true;
-      for (const parent of this._inherits[current] || []) {
-        visit(parent);
-      }
-      order.push(current);
-    };
-    visit(role);
+    }
     return order;
   }
 
   private _compile(): void {
     const compiled = createDict<boolean | RBAC.WhenFn>();
-    const roles = createDict<boolean>();
-    for (const role of Object.keys(this._rules)) {
-      roles[role] = true;
-    }
-    for (const role of Object.keys(this._inherits)) {
-      roles[role] = true;
-    }
-    for (const role of Object.keys(roles)) {
-      // Later sources override earlier ones, so own rules win over inherited.
-      for (const source of this._lineage(role)) {
-        const resRule = this._rules[source];
-        if (!resRule) {
-          continue;
+    const emit = (role: string, resRule: RBAC.ResourceRules): void => {
+      for (const resource of Object.keys(resRule)) {
+        const opRule = resRule[resource];
+        for (const operation of Object.keys(opRule)) {
+          compiled[[role, resource, operation].join(SEPARATOR)] =
+            opRule[operation];
         }
+      }
+    };
+    // Inherited rules of all roles first, then own rules of all roles on top.
+    for (const role of Object.keys(this._inherits)) {
+      const inherited = createDict<RBAC.OperationRules>();
+      for (const source of this._lineage(role)) {
+        const resRule = this._rules[source] || {};
         for (const resource of Object.keys(resRule)) {
-          const opRule = resRule[resource];
-          for (const operation of Object.keys(opRule)) {
-            compiled[[role, resource, operation].join(SEPARATOR)] =
-              opRule[operation];
+          const opRule = (inherited[resource] =
+            inherited[resource] || createDict<boolean | RBAC.WhenFn>());
+          for (const operation of Object.keys(resRule[resource])) {
+            opRule[operation] = resRule[resource][operation];
           }
         }
       }
+      emit(role, inherited);
+    }
+    for (const role of Object.keys(this._rules)) {
+      emit(role, this._rules[role]);
     }
     // Replacing the map also drops wildcard results memoized by `can`.
     this._rulesCompiled = compiled;
@@ -134,19 +148,22 @@ export class RBAC {
 
     for (const roleName of Object.keys(roles || {})) {
       const permissions = roles[roleName];
-      const can =
-        permissions && Array.isArray(permissions.can) ? permissions.can : [];
-      const inherits =
-        permissions && Array.isArray(permissions.inherits)
-          ? permissions.inherits.filter((p) => typeof p === 'string')
-          : [];
-      this._rules[roleName] =
-        this._rules[roleName] || createDict<RBAC.OperationRules>();
-      for (const permission of can) {
-        this._addPermission(roleName, permission);
+      if (permissions && Array.isArray(permissions.can)) {
+        for (const permission of permissions.can) {
+          this._addPermission(roleName, permission);
+        }
       }
-      if (inherits.length !== 0) {
-        this._inherits[roleName] = inherits;
+      if (permissions && Array.isArray(permissions.inherits)) {
+        // Parents are kept as object keys: unique, in property key order.
+        const parents = createDict<boolean>();
+        for (const parent of permissions.inherits) {
+          if (typeof parent === 'string') {
+            parents[parent] = true;
+          }
+        }
+        if (Object.keys(parents).length !== 0) {
+          this._inherits[roleName] = Object.keys(parents);
+        }
       }
     }
     this._compile();
@@ -178,8 +195,8 @@ export class RBAC {
 
   /**
    * Remove rule(s).
-   * Removing `role:*:*` also drops the role's inheritance, so the role and
-   * roles inheriting from it keep none of its permissions.
+   * Only own rules of the role are removed; roles inheriting from it lose
+   * them too, while rules the role itself inherits stay.
    * @public
    * @version 1.1.X
    * @param role user role
@@ -191,7 +208,6 @@ export class RBAC {
     if (resource === WILDCARD && operation === WILDCARD) {
       // role:*:*
       delete this._rules[role];
-      delete this._inherits[role];
     } else if (resRule) {
       if (resource === WILDCARD) {
         // role:*:operation

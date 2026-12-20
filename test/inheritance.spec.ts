@@ -182,6 +182,19 @@ describe('inheritance', () => {
       expect(rbac.can('u', 'x', 'read')).toEqual(true);
     });
 
+    test('empty `inherits` or only invalid entries', () => {
+      const rbac = new RBAC({
+        roles: {
+          a: { can: ['x:read'], inherits: [] },
+          b: { can: ['y:read'], inherits: [null] as unknown as string[] },
+        },
+      });
+      expect(rbac.can('a', 'x', 'read')).toEqual(true);
+      expect(rbac.can('b', 'y', 'read')).toEqual(true);
+      expect(rbac['_inherits']['a']).toBeUndefined();
+      expect(rbac['_inherits']['b']).toBeUndefined();
+    });
+
     test('non-string entries in `inherits` are ignored', () => {
       const rbac = new RBAC({
         roles: {
@@ -243,7 +256,7 @@ describe('inheritance', () => {
       expect(rbac.can('editor', 'bar', 'read')).toEqual(true);
     });
 
-    test('removing a role drops its inherited rules too', () => {
+    test('removing a role keeps the rules it inherits', () => {
       const rbac = new RBAC({
         roles: {
           guest: { can: ['foo:read'] },
@@ -252,11 +265,24 @@ describe('inheritance', () => {
         },
       });
       rbac.remove('user');
-      expect(rbac.can('user', 'foo', 'read')).toEqual(false);
+      expect(rbac.can('user', 'foo', 'read')).toEqual(true);
       expect(rbac.can('user', 'bar', 'read')).toEqual(false);
       rbac.remove('editor');
-      expect(rbac.can('editor', 'foo', 'read')).toEqual(false);
+      expect(rbac.can('editor', 'foo', 'read')).toEqual(true);
       expect(rbac.can('guest', 'foo', 'read')).toEqual(true);
+    });
+
+    test('rules re-added to a removed parent are inherited', () => {
+      const rbac = new RBAC({
+        roles: {
+          guest: { can: ['foo:read'] },
+          user: { can: ['bar:read'], inherits: ['guest'] },
+        },
+      });
+      rbac.remove('guest');
+      rbac.add('guest', 'baz', 'read');
+      expect(rbac.can('user', 'foo', 'read')).toEqual(false);
+      expect(rbac.can('user', 'baz', 'read')).toEqual(true);
     });
 
     test('memoized inherited wildcard is dropped when the parent loses it', () => {
@@ -281,6 +307,68 @@ describe('inheritance', () => {
       rbac.remove('user', 'foo');
       expect(rbac.can('user', 'foo', 'read')).toEqual(false);
       expect(rbac.can('user', 'bar', 'read')).toEqual(true);
+    });
+  });
+
+  describe('precedence (same as 2.0.1)', () => {
+    const deny = (): boolean => false;
+
+    test('shared ancestor is merged once per path', async () => {
+      const rbac = new RBAC({
+        roles: {
+          base: { can: [{ name: 'doc:read', when: deny }] },
+          left: { can: ['doc:read'], inherits: ['base'] },
+          right: { can: ['other:read'], inherits: ['base'] },
+          child: { can: ['x:y'], inherits: ['left', 'right'] },
+          flipped: { can: ['x:y'], inherits: ['right', 'left'] },
+        },
+      });
+      // base is merged again after left (through right), so its rule wins
+      expect(await rbac.can('child', 'doc', 'read', {})).toEqual(false);
+      expect(await rbac.can('flipped', 'doc', 'read', {})).toEqual(true);
+      expect(await rbac.can('left', 'doc', 'read', {})).toEqual(true);
+      expect(await rbac.can('right', 'doc', 'read', {})).toEqual(false);
+    });
+
+    test('later parents override earlier ones', async () => {
+      const rbac = new RBAC({
+        roles: {
+          a: { can: [{ name: 'doc:read', when: deny }] },
+          b: { can: ['doc:read'] },
+          ab: { can: ['x:y'], inherits: ['a', 'b'] },
+          ba: { can: ['x:y'], inherits: ['b', 'a'] },
+          aba: { can: ['x:y'], inherits: ['a', 'b', 'a'] },
+        },
+      });
+      expect(await rbac.can('ab', 'doc', 'read', {})).toEqual(true);
+      expect(await rbac.can('ba', 'doc', 'read', {})).toEqual(false);
+      // duplicates keep their first position
+      expect(await rbac.can('aba', 'doc', 'read', {})).toEqual(true);
+    });
+
+    test('integer-like parent names come first, in ascending order', async () => {
+      const rbac = new RBAC({
+        roles: {
+          '1': { can: ['doc:read'] },
+          '2': { can: [{ name: 'doc:read', when: deny }] },
+          'child': { can: ['x:y'], inherits: ['2', '1'] },
+        },
+      });
+      // parents are enumerated as ['1', '2'], so role 2 wins
+      expect(await rbac.can('child', 'doc', 'read', {})).toEqual(false);
+    });
+
+    test('own rules of all roles override inherited rules on key collision', async () => {
+      for (const order of ['own-first', 'own-last']) {
+        const own = { can: [{ name: 'c', operation: 'd', when: deny }] };
+        const p = { can: [{ name: 'b:c', operation: 'd' }] };
+        const a = { can: ['z:z'], inherits: ['p'] };
+        const roles: RBAC.Options['roles'] =
+          order === 'own-first' ? { 'a:b': own, p, a } : { p, a, 'a:b': own };
+        const rbac = new RBAC({ roles });
+        // 'a' + 'b:c' + 'd' and 'a:b' + 'c' + 'd' share the key a:b:c:d
+        expect(await rbac.can('a', 'b:c', 'd', {})).toEqual(false);
+      }
     });
   });
 });
