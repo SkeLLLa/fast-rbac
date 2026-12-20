@@ -11,5 +11,5 @@ List of roles and their permissions.
 ```typescript
 roles?: {
       [roleName: string]: RBAC.RulesObject;
-    };
+    } | undefined;
 ```

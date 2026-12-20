@@ -9,7 +9,7 @@ Operation name.
 **Signature:**
 
 ```typescript
-operation?: string;
+operation?: string | undefined;
 ```
 
 ## Example

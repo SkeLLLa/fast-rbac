@@ -9,5 +9,5 @@ Optionally extend permissions from other roles.
 **Signature:**
 
 ```typescript
-inherits?: Array<string>;
+inherits?: Array<string> | undefined;
 ```

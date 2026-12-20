@@ -9,5 +9,5 @@ If true makes wildcard matches faster.
 **Signature:**
 
 ```typescript
-memoize?: boolean;
+memoize?: boolean | undefined;
 ```

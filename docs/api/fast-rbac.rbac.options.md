@@ -45,7 +45,7 @@ Description
 
 </td><td>
 
-boolean
+boolean \| undefined
 
 
 </td><td>
@@ -64,7 +64,7 @@ _(Optional)_ If true makes wildcard matches faster.
 
 </td><td>
 
-{ \[roleName: string\]: [RBAC.RulesObject](./fast-rbac.rbac.rulesobject.md)<!-- -->; }
+{ \[roleName: string\]: [RBAC.RulesObject](./fast-rbac.rbac.rulesobject.md)<!-- -->; } \| undefined
 
 
 </td><td>

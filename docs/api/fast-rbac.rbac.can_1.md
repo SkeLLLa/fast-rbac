@@ -9,7 +9,7 @@ Checks if user can perform operation with checking when condition if it's provid
 **Signature:**
 
 ```typescript
-can<TContext = any>(role: string, resource: string, operation: string, context: TContext): Promise<boolean>;
+can<TContext = unknown>(role: string, resource: string, operation: string, context: TContext): Promise<boolean>;
 ```
 
 ## Parameters

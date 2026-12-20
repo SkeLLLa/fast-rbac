@@ -64,7 +64,7 @@ Resourece name or resource with operation.
 
 </td><td>
 
-string
+string \| undefined
 
 
 </td><td>
@@ -83,7 +83,7 @@ _(Optional)_ Operation name.
 
 </td><td>
 
-[WhenFn](./fast-rbac.rbac.whenfn.md)
+[WhenFn](./fast-rbac.rbac.whenfn.md) \| undefined
 
 
 </td><td>

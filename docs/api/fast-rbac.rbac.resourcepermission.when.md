@@ -9,5 +9,5 @@ Dynamic condition check function.
 **Signature:**
 
 ```typescript
-when?: WhenFn;
+when?: WhenFn | undefined;
 ```

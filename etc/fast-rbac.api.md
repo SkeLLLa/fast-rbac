@@ -9,7 +9,7 @@ class RBAC {
     constructor(options?: RBAC.Options);
     add(role: string, resource: string, operation: string, when?: RBAC.WhenFn): void;
     can(role: string, resource: string, operation?: string): boolean;
-    can<TContext = any>(role: string, resource: string, operation: string, context: TContext): Promise<boolean>;
+    can<TContext = unknown>(role: string, resource: string, operation: string, context: TContext): Promise<boolean>;
     remove(role: string, resource?: string, operation?: string): void;
 }
 
@@ -19,18 +19,18 @@ namespace RBAC {
         [operationName: string]: boolean | WhenFn;
     }
     interface Options {
-        memoize?: boolean;
+        memoize?: boolean | undefined;
         roles?: {
             [roleName: string]: RBAC.RulesObject;
-        };
+        } | undefined;
     }
     interface Refs {
         [roleName: string]: RoleRules;
     }
     interface ResourcePermission {
         name: string;
-        operation?: string;
-        when?: WhenFn;
+        operation?: string | undefined;
+        when?: WhenFn | undefined;
     }
     interface ResourceRules {
         [resourceName: string]: OperationRules;
@@ -40,7 +40,7 @@ namespace RBAC {
     }
     interface RulesObject {
         can: Array<string | ResourcePermission>;
-        inherits?: Array<string>;
+        inherits?: Array<string> | undefined;
     }
     type WhenFn<TContext = any> = (context: TContext) => boolean | Promise<boolean>;
 }

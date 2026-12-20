@@ -64,7 +64,7 @@ List of resource and permissions.
 
 </td><td>
 
-Array&lt;string&gt;
+Array&lt;string&gt; \| undefined
 
 
 </td><td>

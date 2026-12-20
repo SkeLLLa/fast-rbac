@@ -4,7 +4,7 @@
 
 ## RBAC.remove() method
 
-Remove rule(s).
+Remove rule(s). Only own rules of the role are removed; roles inheriting from it lose them too, while rules the role itself inherits stay.
 
 **Signature:**
 

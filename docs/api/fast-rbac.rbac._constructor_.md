@@ -48,3 +48,7 @@ _(Optional)_ RBAC options
 </td></tr>
 </tbody></table>
 
+## Exceptions
+
+Error if role inheritance is cyclic (e.g. a role inherits itself)
+
