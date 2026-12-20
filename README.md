@@ -97,7 +97,9 @@ When the same `resource:operation` comes from several places, own rules of a rol
 and later parents in `inherits` win over earlier ones (each parent brings its own parents first).
 Like with any object keys, integer-like role names in `inherits` (e.g. `'2'`) are ordered first, ascending, and duplicates are ignored.
 
-Role, resource and operation names must not contain `:` (it's used as a separator internally).
+In string permissions (`'resource:operation'`) and in `{ name }` without `operation`, `:` separates the resource from the operation.
+A resource or operation whose name contains `:` must be passed separately: with `add` or as `{ name, operation }`.
+Names containing `:` don't collide with other rules: role `a` with resource `b:c` is distinct from role `a:b` with resource `c`.
 
 `can` method returns `boolean` if 3 arguments are passed to it.
 It could return `Promise` if rule has `when` function and `context` is passed.

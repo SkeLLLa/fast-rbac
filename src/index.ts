@@ -12,6 +12,38 @@ function createDict<T>(): Dict<T> {
   return Object.create(null) as Dict<T>;
 }
 
+const ESCAPED = /[\\:]/g;
+
+/**
+ * Encodes one part of a flat rule key: `\` and `:` are escaped with `\`, so
+ * separators between parts can't be confused with `:` inside a name. Names
+ * without `:` and `\` are kept as is. Like in `Array.prototype.join`,
+ * `null`/`undefined` become `''` and other non-strings are stringified.
+ * @private
+ */
+function keyPart(part: unknown): string {
+  // Non-strings (e.g. an omitted operation) convert exactly like in `join`.
+  const str = typeof part === 'string' ? part : [part].join('');
+  return str.indexOf(SEPARATOR) === -1 && str.indexOf('\\') === -1
+    ? str
+    : str.replace(ESCAPED, '\\$&');
+}
+
+/**
+ * Flat key of a `role`/`resource`/`operation` tuple: unambiguous, so role
+ * `a` with resource `b:c` and role `a:b` with resource `c` never collide.
+ * @private
+ */
+function ruleKey(role: string, resource: string, operation?: string): string {
+  return (
+    keyPart(role) +
+    SEPARATOR +
+    keyPart(resource) +
+    SEPARATOR +
+    keyPart(operation)
+  );
+}
+
 /**
  * @private
  */
@@ -180,8 +212,7 @@ export class RBAC {
       for (const resource of Object.keys(resRule)) {
         const opRule = resRule[resource];
         for (const operation of Object.keys(opRule)) {
-          compiled[[role, resource, operation].join(SEPARATOR)] =
-            opRule[operation];
+          compiled[ruleKey(role, resource, operation)] = opRule[operation];
         }
       }
     };
@@ -323,14 +354,14 @@ export class RBAC {
   ): boolean | Promise<boolean> {
     let check: unknown = false;
     const checkWhen = typeof context !== 'undefined';
-    const rule = [role, resource, operation].join(SEPARATOR);
+    const rule = ruleKey(role, resource, operation);
     if (hasOwn(this._rulesCompiled, rule)) {
       check = this._rulesCompiled[rule];
     } else {
       const wildcardRules = [
-        [role, resource, WILDCARD].join(SEPARATOR),
-        [role, WILDCARD, operation].join(SEPARATOR),
-        [role, WILDCARD, WILDCARD].join(SEPARATOR),
+        ruleKey(role, resource, WILDCARD),
+        ruleKey(role, WILDCARD, operation),
+        ruleKey(role, WILDCARD, WILDCARD),
       ];
       let matched = false;
       for (const wcr of wildcardRules) {

@@ -410,7 +410,7 @@ void describe('inheritance', () => {
       assert.deepStrictEqual(await rbac.can('child', 'doc', 'read', {}), false);
     });
 
-    void it('own rules of all roles override inherited rules on key collision', async () => {
+    void it("names with `:` do not collide with other roles' rules", async () => {
       for (const order of ['own-first', 'own-last']) {
         const own = { can: [{ name: 'c', operation: 'd', when: deny }] };
         const p = { can: [{ name: 'b:c', operation: 'd' }] };
@@ -418,8 +418,10 @@ void describe('inheritance', () => {
         const roles: RBAC.Options['roles'] =
           order === 'own-first' ? { 'a:b': own, p, a } : { p, a, 'a:b': own };
         const rbac = new RBAC({ roles });
-        // 'a' + 'b:c' + 'd' and 'a:b' + 'c' + 'd' share the key a:b:c:d
-        assert.deepStrictEqual(await rbac.can('a', 'b:c', 'd', {}), false);
+        // 'a' + 'b:c' + 'd' and 'a:b' + 'c' + 'd' used to share the key
+        // a:b:c:d, so the own rule of 'a:b' overrode what 'a' inherits.
+        assert.deepStrictEqual(await rbac.can('a', 'b:c', 'd', {}), true);
+        assert.deepStrictEqual(await rbac.can('a:b', 'c', 'd', {}), false);
       }
     });
   });
