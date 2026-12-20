@@ -76,6 +76,14 @@ describe('hardening', () => {
       assertPrototypesIntact();
     });
 
+    test('mergeRoles assigns existing keys, so sealed objects still work', () => {
+      const dst = Object.seal({ regular: 1, nested: { a: 1 } });
+      expect(() =>
+        mergeRoles(dst, { regular: 2, nested: { b: 2 } })
+      ).not.toThrow();
+      expect(dst).toEqual({ regular: 2, nested: { a: 1, b: 2 } });
+    });
+
     test('flatten keeps a top-level `__proto__` key', () => {
       const flat = flatten(
         JSON.parse('{"__proto__": 5, "a": {"b": 1}}') as Record<

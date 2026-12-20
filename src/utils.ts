@@ -1,15 +1,22 @@
 /**
- * Defines own enumerable property, even for keys like `__proto__`, where
- * plain assignment would change the object's prototype instead.
+ * Sets property like plain assignment does, except that a new `__proto__` key
+ * becomes own data instead of changing the object's prototype.
  * @private
  */
 function setOwn(target: { [key: string]: any }, key: string, value: unknown) {
-  Object.defineProperty(target, key, {
-    value,
-    enumerable: true,
-    writable: true,
-    configurable: true,
-  });
+  if (
+    key === '__proto__' &&
+    !Object.prototype.hasOwnProperty.call(target, key)
+  ) {
+    Object.defineProperty(target, key, {
+      value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+  } else {
+    target[key] = value;
+  }
 }
 
 /**
