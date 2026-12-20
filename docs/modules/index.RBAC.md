@@ -1,4 +1,4 @@
-[Fast RBAC - v2.0.0](../README.md) / [index](index.md) / RBAC
+[Fast RBAC - v2.0.1](../README.md) / [index](index.md) / RBAC
 
 # Namespace: RBAC
 
@@ -50,4 +50,4 @@ Dynamic condition check function.
 
 #### Defined in
 
-[index.ts:216](https://github.com/SkeLLLa/fast-rbac/blob/ef47d80/src/index.ts#L216)
+[index.ts:353](https://github.com/SkeLLLa/fast-rbac/blob/9030722/src/index.ts#L353)

@@ -1,4 +1,4 @@
-[Fast RBAC - v2.0.0](../README.md) / index
+[Fast RBAC - v2.0.1](../README.md) / index
 
 # Module: index
 

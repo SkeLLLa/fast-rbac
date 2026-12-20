@@ -1,4 +1,4 @@
-[Fast RBAC - v2.0.0](../README.md) / [index](../modules/index.md) / [RBAC](../modules/index.RBAC.md) / Refs
+[Fast RBAC - v2.0.1](../README.md) / [index](../modules/index.md) / [RBAC](../modules/index.RBAC.md) / Refs
 
 # Interface: Refs
 

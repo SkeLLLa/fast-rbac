@@ -1,4 +1,4 @@
-[Fast RBAC - v2.0.0](../README.md) / [index](../modules/index.md) / [RBAC](../modules/index.RBAC.md) / Options
+[Fast RBAC - v2.0.1](../README.md) / [index](../modules/index.md) / [RBAC](../modules/index.RBAC.md) / Options
 
 # Interface: Options
 
@@ -25,7 +25,7 @@ If true makes wildcard matches faster.
 
 #### Defined in
 
-[index.ts:327](https://github.com/SkeLLLa/fast-rbac/blob/ef47d80/src/index.ts#L327)
+[index.ts:464](https://github.com/SkeLLLa/fast-rbac/blob/9030722/src/index.ts#L464)
 
 ---
 
@@ -45,4 +45,4 @@ Role and it's permissions.
 
 #### Defined in
 
-[index.ts:317](https://github.com/SkeLLLa/fast-rbac/blob/ef47d80/src/index.ts#L317)
+[index.ts:454](https://github.com/SkeLLLa/fast-rbac/blob/9030722/src/index.ts#L454)

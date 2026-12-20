@@ -1,4 +1,4 @@
-[Fast RBAC - v2.0.0](../README.md) / [index](../modules/index.md) / [RBAC](../modules/index.RBAC.md) / ResourcePermission
+[Fast RBAC - v2.0.1](../README.md) / [index](../modules/index.md) / [RBAC](../modules/index.RBAC.md) / ResourcePermission
 
 # Interface: ResourcePermission
 
@@ -28,7 +28,7 @@ Resourece name or resource with operation.
 
 #### Defined in
 
-[index.ts:272](https://github.com/SkeLLLa/fast-rbac/blob/ef47d80/src/index.ts#L272)
+[index.ts:409](https://github.com/SkeLLLa/fast-rbac/blob/9030722/src/index.ts#L409)
 
 ---
 
@@ -42,7 +42,7 @@ Operation name.
 
 #### Defined in
 
-[index.ts:277](https://github.com/SkeLLLa/fast-rbac/blob/ef47d80/src/index.ts#L277)
+[index.ts:414](https://github.com/SkeLLLa/fast-rbac/blob/9030722/src/index.ts#L414)
 
 ---
 
@@ -56,4 +56,4 @@ Dynamic condition check function.
 
 #### Defined in
 
-[index.ts:282](https://github.com/SkeLLLa/fast-rbac/blob/ef47d80/src/index.ts#L282)
+[index.ts:419](https://github.com/SkeLLLa/fast-rbac/blob/9030722/src/index.ts#L419)

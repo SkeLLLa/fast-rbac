@@ -1,4 +1,4 @@
-[Fast RBAC - v2.0.0](../README.md) / [index](../modules/index.md) / [RBAC](../modules/index.RBAC.md) / RulesObject
+[Fast RBAC - v2.0.1](../README.md) / [index](../modules/index.md) / [RBAC](../modules/index.RBAC.md) / RulesObject
 
 # Interface: RulesObject
 
@@ -36,7 +36,7 @@ return ctx.user.id === ctx.obj.creatorId
 
 #### Defined in
 
-[index.ts:302](https://github.com/SkeLLLa/fast-rbac/blob/ef47d80/src/index.ts#L302)
+[index.ts:439](https://github.com/SkeLLLa/fast-rbac/blob/9030722/src/index.ts#L439)
 
 ---
 
@@ -48,4 +48,4 @@ Optionally extend permissions from other roles.
 
 #### Defined in
 
-[index.ts:306](https://github.com/SkeLLLa/fast-rbac/blob/ef47d80/src/index.ts#L306)
+[index.ts:443](https://github.com/SkeLLLa/fast-rbac/blob/9030722/src/index.ts#L443)

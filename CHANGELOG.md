@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [2.0.2](https://github.com/SkeLLLa/fast-rbac/compare/v2.0.1...v2.0.2) (2026-12-20)
+
+
+### Tests
+
+* add inheritance and hardening regression tests ([3d434c2](https://github.com/SkeLLLa/fast-rbac/commit/3d434c2e30fa58c00e6f03132b60daf505d9717e))
+* run regression tests with jest ([d400c01](https://github.com/SkeLLLa/fast-rbac/commit/d400c015643428d55976e267c76ce7b072baf8dd))
+
+
+### Bug fixes
+
+* keep previous inheritance precedence and remove() semantics ([b33166b](https://github.com/SkeLLLa/fast-rbac/commit/b33166b9ee900cd5578b27fffa6f3dd20986d565))
+* reject cyclic role inheritance with a clear error ([69be288](https://github.com/SkeLLLa/fast-rbac/commit/69be2889888cf3486c4d21a322af3042f4ce99e8))
+* resolve inherited rules once per role ([6aecf09](https://github.com/SkeLLLa/fast-rbac/commit/6aecf09b78bd84b4999ab987201e474b94c6ad20))
+* resolve role inheritance by name and fail closed ([1e3fd44](https://github.com/SkeLLLa/fast-rbac/commit/1e3fd449041f278103992ab81cbab63adaa7d8c9))
+* **utils:** keep __proto__ keys as own properties ([0d57d56](https://github.com/SkeLLLa/fast-rbac/commit/0d57d56cee4bb81bbcdd4566b471a4ed3b78696d))
+
 ### [2.0.1](https://github.com/SkeLLLa/fast-rbac/compare/v2.0.0...v2.0.1) (2021-09-16)
 
 

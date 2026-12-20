@@ -1,4 +1,4 @@
-[Fast RBAC - v2.0.0](../README.md) / [index](../modules/index.md) / RBAC
+[Fast RBAC - v2.0.1](../README.md) / [index](../modules/index.md) / RBAC
 
 # Class: RBAC
 
@@ -26,6 +26,8 @@ RBAC classref
 
 RBAC constructor
 
+**`throws`** Error if role inheritance is cyclic (e.g. a role inherits itself)
+
 #### Parameters
 
 | Name      | Type                                             | Description  |
@@ -34,7 +36,7 @@ RBAC constructor
 
 #### Defined in
 
-[index.ts:50](https://github.com/SkeLLLa/fast-rbac/blob/ef47d80/src/index.ts#L50)
+[index.ts:200](https://github.com/SkeLLLa/fast-rbac/blob/9030722/src/index.ts#L200)
 
 ## Methods
 
@@ -61,7 +63,7 @@ Adds new role to rules.
 
 #### Defined in
 
-[index.ts:95](https://github.com/SkeLLLa/fast-rbac/blob/ef47d80/src/index.ts#L95)
+[index.ts:236](https://github.com/SkeLLLa/fast-rbac/blob/9030722/src/index.ts#L236)
 
 ---
 
@@ -89,7 +91,7 @@ true if role has access to resources
 
 #### Defined in
 
-[index.ts:153](https://github.com/SkeLLLa/fast-rbac/blob/ef47d80/src/index.ts#L153)
+[index.ts:292](https://github.com/SkeLLLa/fast-rbac/blob/9030722/src/index.ts#L292)
 
 ▸ **can**<`TContext`\>(`role`, `resource`, `operation`, `context`): `Promise`<`boolean`\>
 
@@ -120,7 +122,7 @@ true if role has access to resources.
 
 #### Defined in
 
-[index.ts:165](https://github.com/SkeLLLa/fast-rbac/blob/ef47d80/src/index.ts#L165)
+[index.ts:304](https://github.com/SkeLLLa/fast-rbac/blob/9030722/src/index.ts#L304)
 
 ---
 
@@ -129,6 +131,8 @@ true if role has access to resources.
 ▸ **remove**(`role`, `resource?`, `operation?`): `void`
 
 Remove rule(s).
+Only own rules of the role are removed; roles inheriting from it lose
+them too, while rules the role itself inherits stay.
 
 **`version`** 1.1.X
 
@@ -146,4 +150,4 @@ Remove rule(s).
 
 #### Defined in
 
-[index.ts:116](https://github.com/SkeLLLa/fast-rbac/blob/ef47d80/src/index.ts#L116)
+[index.ts:261](https://github.com/SkeLLLa/fast-rbac/blob/9030722/src/index.ts#L261)

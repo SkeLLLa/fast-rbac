@@ -1,6 +1,6 @@
-Fast RBAC - v2.0.0
+Fast RBAC - v2.0.1
 
-# Fast RBAC - v2.0.0
+# Fast RBAC - v2.0.1
 
 ## Table of contents
 

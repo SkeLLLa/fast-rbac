@@ -1,3 +1,3 @@
-[Fast RBAC - v2.0.0](../README.md) / utils
+[Fast RBAC - v2.0.1](../README.md) / utils
 
 # Module: utils
