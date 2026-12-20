@@ -37,6 +37,7 @@ Main rules:
   - [ToDo List](#todo-list)
   - [Docs](#docs)
   - [Changelog](#changelog)
+  - [Security](#security)
   - [Repos info](#repos-info)
   - [See also](#see-also)
   - [License](#license)
@@ -92,8 +93,8 @@ For more details refer to [benchmark doc](benchmark/BENCHMARK.md).
 
 Roles can be declared in any order: a role may inherit from roles defined after it.
 Inheritance is resolved by role name, so rules added to or removed from a parent later with `add`/`remove` apply to roles inheriting from it.
-An unknown parent role grants nothing, and self or cyclic inheritance doesn't throw:
-each role gets the rules of every role it can reach through `inherits`.
+An unknown parent role grants nothing. Self or cyclic inheritance doesn't throw, but is ignored:
+roles of one cycle don't inherit from each other (they still inherit from roles outside the cycle).
 
 When the same `resource:operation` comes from several places, own rules of a role win over inherited ones,
 and later parents in `inherits` win over earlier ones (each parent brings its own parents first).
@@ -148,6 +149,8 @@ console.log(a.can('someone', 'something', 'read')); // false
 
 `remove(role, resource = '*', operation = '*')` removes the role's own rules,
 so roles inheriting from it lose them too. Rules the role itself inherits are kept.
+Access is recomputed from the remaining rules, so removing a rule (including one with a `when` condition)
+can let another matching rule apply, e.g. a wildcard or an inherited grant for the same resource and operation.
 
 Wildcard matches are cached per `role:resource:operation` (`memoize: true` by default) until the next `add` or `remove`.
 If `resource` or `operation` passed to `can` come from untrusted input, consider `memoize: false`, so the cache can't grow without bounds.
@@ -172,6 +175,15 @@ See [docs](docs/README.md).
 ## Changelog
 
 See [changelog](CHANGELOG.md).
+
+<sub>[Back to top](#toc)</sub>
+
+## Security
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
+Thanks to Nuryudi BREAKDOWN ([@bakayaroww](https://github.com/bakayaroww)) for reporting the role inheritance crash
+(wildcard checks on inherit-only roles, and a parent role declared after its child).
 
 <sub>[Back to top](#toc)</sub>
 
