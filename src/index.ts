@@ -73,36 +73,97 @@ export class RBAC {
   }
 
   /**
-   * Roles whose own rules make up the role's inherited permissions, in merge
-   * order (later entries override earlier ones). For each parent, in
-   * `inherits` order, come the parent's own lineage and then the parent, so a
-   * role shared by several parents is merged once per path, as before.
-   * A parent that is already on the current path (self reference or cycle)
-   * is skipped instead of recursing forever.
+   * Merges rules into `dst`; later rules override earlier ones per operation.
    */
-  private _lineage(role: string): Array<string> {
+  private static _merge(
+    dst: RBAC.ResourceRules,
+    src: RBAC.ResourceRules | undefined
+  ): void {
+    for (const resource of Object.keys(src || {})) {
+      const opRule = (dst[resource] =
+        dst[resource] || createDict<boolean | RBAC.WhenFn>());
+      for (const operation of Object.keys(
+        (src as RBAC.ResourceRules)[resource]
+      )) {
+        opRule[operation] = (src as RBAC.ResourceRules)[resource][operation];
+      }
+    }
+  }
+
+  /**
+   * Inherited (not own) rules of every role that has `inherits`, each
+   * computed once. For each parent, in `inherits` order, the parent's
+   * inherited rules are merged and then its own rules, so later parents win.
+   * Inheritance between roles of one cycle (including self references) is
+   * ignored: those roles still get rules from roles outside the cycle.
+   */
+  private _inheritedRules(): Dict<RBAC.ResourceRules> {
+    // Tarjan's strongly connected components, iterative. Components come
+    // out parents first, so each role's parents are resolved before it.
+    const index = createDict<number>();
+    const low = createDict<number>();
+    const component = createDict<number>();
+    const onStack = createDict<boolean>();
+    const stack: Array<string> = [];
     const order: Array<string> = [];
-    const onPath = createDict<boolean>();
-    const stack: Array<{ role: string; next: number }> = [{ role, next: 0 }];
-    onPath[role] = true;
-    while (stack.length !== 0) {
-      const frame = stack[stack.length - 1];
-      const parents = this._inherits[frame.role] || [];
-      if (frame.next < parents.length) {
-        const parent = parents[frame.next++];
-        if (!onPath[parent]) {
-          onPath[parent] = true;
-          stack.push({ role: parent, next: 0 });
+    let counter = 0;
+    let components = 0;
+    const open = (role: string): void => {
+      index[role] = low[role] = counter++;
+      stack.push(role);
+      onStack[role] = true;
+    };
+    for (const root of Object.keys(this._inherits)) {
+      if (index[root] !== undefined) {
+        continue;
+      }
+      open(root);
+      const work: Array<{ role: string; next: number }> = [
+        { role: root, next: 0 },
+      ];
+      while (work.length !== 0) {
+        const frame = work[work.length - 1];
+        const parents = this._inherits[frame.role] || [];
+        if (frame.next < parents.length) {
+          const parent = parents[frame.next++];
+          if (index[parent] === undefined) {
+            open(parent);
+            work.push({ role: parent, next: 0 });
+          } else if (onStack[parent]) {
+            low[frame.role] = Math.min(low[frame.role], index[parent]);
+          }
+          continue;
         }
-      } else {
-        stack.pop();
-        delete onPath[frame.role];
-        if (stack.length !== 0) {
-          order.push(frame.role);
+        work.pop();
+        if (work.length !== 0) {
+          const child = work[work.length - 1].role;
+          low[child] = Math.min(low[child], low[frame.role]);
+        }
+        if (low[frame.role] === index[frame.role]) {
+          let member: string;
+          do {
+            member = stack.pop() as string;
+            onStack[member] = false;
+            component[member] = components;
+            order.push(member);
+          } while (member !== frame.role);
+          components++;
         }
       }
     }
-    return order;
+
+    const inherited = createDict<RBAC.ResourceRules>();
+    for (const role of order) {
+      const rules = createDict<RBAC.OperationRules>();
+      for (const parent of this._inherits[role] || []) {
+        if (component[parent] !== component[role]) {
+          RBAC._merge(rules, inherited[parent]);
+          RBAC._merge(rules, this._rules[parent]);
+        }
+      }
+      inherited[role] = rules;
+    }
+    return inherited;
   }
 
   private _compile(): void {
@@ -117,19 +178,9 @@ export class RBAC {
       }
     };
     // Inherited rules of all roles first, then own rules of all roles on top.
+    const inherited = this._inheritedRules();
     for (const role of Object.keys(this._inherits)) {
-      const inherited = createDict<RBAC.OperationRules>();
-      for (const source of this._lineage(role)) {
-        const resRule = this._rules[source] || {};
-        for (const resource of Object.keys(resRule)) {
-          const opRule = (inherited[resource] =
-            inherited[resource] || createDict<boolean | RBAC.WhenFn>());
-          for (const operation of Object.keys(resRule[resource])) {
-            opRule[operation] = resRule[resource][operation];
-          }
-        }
-      }
-      emit(role, inherited);
+      emit(role, inherited[role]);
     }
     for (const role of Object.keys(this._rules)) {
       emit(role, this._rules[role]);

@@ -1,6 +1,32 @@
 import { describe, test, afterEach, expect } from '@jest/globals';
 import RBAC from '../src/index';
+import * as utils from '../src/utils';
 import { flatten, mergeRoles } from '../src/utils';
+import { mkdtempSync, readFileSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import * as ts from 'typescript';
+
+type Utils = typeof utils;
+
+/**
+ * src/utils.ts compiled for ES2015, like the browser build, where object
+ * spread would be emitted as `Object.assign`.
+ */
+function loadUtilsEs2015(): { code: string; module: Utils } {
+  const source = readFileSync(join(__dirname, '../src/utils.ts'), 'utf8');
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2015,
+      module: ts.ModuleKind.CommonJS,
+      removeComments: true,
+    },
+  });
+  const file = join(mkdtempSync(join(tmpdir(), 'fast-rbac-')), 'utils.js');
+  writeFileSync(file, outputText);
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  return { code: outputText, module: require(file) as Utils };
+}
 
 const PROTO_KEYS = ['__proto__', 'constructor', 'prototype', 'hasOwnProperty'];
 
@@ -82,6 +108,35 @@ describe('hardening', () => {
         mergeRoles(dst, { regular: 2, nested: { b: 2 } })
       ).not.toThrow();
       expect(dst).toEqual({ regular: 2, nested: { a: 1, b: 2 } });
+    });
+
+    for (const [build, impl] of [
+      ['source', utils],
+      ['ES2015 output', loadUtilsEs2015().module],
+    ] as Array<[string, Utils]>) {
+      test(`mergeRoles keeps a nested \`__proto__\` as own data (${build})`, () => {
+        const dst = impl.mergeRoles(
+          { res: { a: true } },
+          JSON.parse(
+            '{"res": {"__proto__": {"x": true}, "b": true}}'
+          ) as Record<string, unknown>
+        ) as Record<string, Record<string, unknown>>;
+        expect(Object.getPrototypeOf(dst.res)).toBe(Object.prototype);
+        expect(Object.keys(dst.res)).toEqual(['a', '__proto__', 'b']);
+        expect(dst.res.x).toBeUndefined();
+        assertPrototypesIntact();
+      });
+    }
+
+    test('ES2015 output of utils does not use Object.assign', () => {
+      expect(loadUtilsEs2015().code).not.toMatch(/Object\.assign/);
+    });
+
+    test('mergeRoles includes entries inherited by the destination', () => {
+      const dst = Object.create({ res: { a: 1 } }) as Record<string, unknown>;
+      mergeRoles(dst, { res: { b: 2 } });
+      expect(Object.prototype.hasOwnProperty.call(dst, 'res')).toEqual(true);
+      expect(dst.res).toEqual({ a: 1, b: 2 });
     });
 
     test('flatten keeps a top-level `__proto__` key', () => {
