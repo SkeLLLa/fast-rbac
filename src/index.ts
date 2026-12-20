@@ -1,46 +1,127 @@
-import { flatten, mergeRoles } from './utils';
-
 const SEPARATOR = ':';
+const WILDCARD = '*';
+
+type Dict<T> = { [key: string]: T };
+
+/**
+ * Creates object without prototype, so keys like `__proto__` or `constructor`
+ * are stored as plain data and can't reach `Object.prototype`.
+ * @private
+ */
+function createDict<T>(): Dict<T> {
+  return Object.create(null) as Dict<T>;
+}
+
+/**
+ * @private
+ */
+function hasOwn(object: object, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(object, key) as boolean;
+}
 
 /**
  * RBAC classref
  */
 export class RBAC {
   /**
-   * RBAC roles object
+   * Own (non-inherited) rules of each role.
    */
-  private _rules: RBAC.RoleRules = {};
-  private _rulesCompiled: { [rule: string]: boolean | RBAC.WhenFn } = {};
-  private _refs: RBAC.Refs = {};
+  private _rules: RBAC.RoleRules = createDict();
+  /**
+   * Names of roles each role inherits from, resolved on every compile.
+   */
+  private _inherits: Dict<Array<string>> = createDict();
+  private _rulesCompiled: Dict<boolean | RBAC.WhenFn> = createDict();
   private _memoize = true;
 
-  private _collectRefs(refs?: RBAC.RoleRules) {
-    if (typeof refs === 'undefined') {
-      return {};
-    }
-
-    const refsToCompile: RBAC.ResourceRules = {};
-    for (const refRole of Object.keys(refs)) {
-      mergeRoles(
-        refsToCompile,
-        this._collectRefs(this._refs[refRole]),
-        refs[refRole]
-      );
-    }
-    return refsToCompile;
+  private _setRule(
+    role: string,
+    resource: string,
+    operation: string,
+    rule: boolean | RBAC.WhenFn
+  ): void {
+    const resRule = (this._rules[role] =
+      this._rules[role] || createDict<RBAC.OperationRules>());
+    const opRule = (resRule[resource] =
+      resRule[resource] || createDict<boolean | RBAC.WhenFn>());
+    opRule[operation] = rule;
   }
 
-  private _compile() {
-    const refsToCompile: RBAC.RoleRules = {};
-    for (const [role, ref] of Object.entries(this._refs)) {
-      refsToCompile[role] = refsToCompile[role] || {};
-      refsToCompile[role] = this._collectRefs(ref);
+  private _addPermission(
+    role: string,
+    permission: string | RBAC.ResourcePermission
+  ): void {
+    if (typeof permission === 'string') {
+      const [resource, operation = WILDCARD] = permission.split(SEPARATOR);
+      this._setRule(role, resource, operation, true);
+    } else if (
+      permission !== null &&
+      typeof permission === 'object' &&
+      typeof permission.name === 'string'
+    ) {
+      const [resource, operation] = permission.operation
+        ? [permission.name, permission.operation]
+        : permission.name.split(SEPARATOR);
+      this._setRule(
+        role,
+        resource,
+        // `{ name: 'foo' }` without operation keeps its historical meaning.
+        String(operation),
+        typeof permission.when !== 'undefined' ? permission.when : true
+      );
     }
+  }
 
-    this._rulesCompiled = {
-      ...flatten(refsToCompile, SEPARATOR),
-      ...flatten(this._rules, SEPARATOR),
+  /**
+   * Roles whose own rules make up the role's permissions, in merge order:
+   * ancestors first (depth-first, parents in declared order), the role last.
+   * Each role is visited once, so self references, cycles and repeated
+   * ancestors are skipped instead of recursing forever.
+   */
+  private _lineage(role: string): Array<string> {
+    const order: Array<string> = [];
+    const visited = createDict<boolean>();
+    const visit = (current: string): void => {
+      if (visited[current]) {
+        return;
+      }
+      visited[current] = true;
+      for (const parent of this._inherits[current] || []) {
+        visit(parent);
+      }
+      order.push(current);
     };
+    visit(role);
+    return order;
+  }
+
+  private _compile(): void {
+    const compiled = createDict<boolean | RBAC.WhenFn>();
+    const roles = createDict<boolean>();
+    for (const role of Object.keys(this._rules)) {
+      roles[role] = true;
+    }
+    for (const role of Object.keys(this._inherits)) {
+      roles[role] = true;
+    }
+    for (const role of Object.keys(roles)) {
+      // Later sources override earlier ones, so own rules win over inherited.
+      for (const source of this._lineage(role)) {
+        const resRule = this._rules[source];
+        if (!resRule) {
+          continue;
+        }
+        for (const resource of Object.keys(resRule)) {
+          const opRule = resRule[resource];
+          for (const operation of Object.keys(opRule)) {
+            compiled[[role, resource, operation].join(SEPARATOR)] =
+              opRule[operation];
+          }
+        }
+      }
+    }
+    // Replacing the map also drops wildcard results memoized by `can`.
+    this._rulesCompiled = compiled;
   }
 
   /**
@@ -48,36 +129,24 @@ export class RBAC {
    * @param options RBAC options
    */
   constructor(options: RBAC.Options = {}) {
-    const { roles = {}, memoize = true } = options;
+    const { roles = {}, memoize = true } = options || {};
     this._memoize = memoize;
 
-    for (const [roleName, permissions] of Object.entries(roles)) {
-      if (permissions.can.length !== 0) {
-        this._rules[roleName] = this._rules[roleName] || {};
-        const resRule = this._rules[roleName];
-        for (const permission of permissions.can) {
-          if (typeof permission === 'string') {
-            const [resource, operation = '*'] = permission.split(SEPARATOR);
-            resRule[resource] = resRule[resource] || {};
-            const opRule = resRule[resource];
-            opRule[operation] = true;
-          } else {
-            const [resource, operation] = permission.operation
-              ? [permission.name, permission.operation]
-              : permission.name.split(SEPARATOR);
-            resRule[resource] = resRule[resource] || {};
-            const opRule = resRule[resource];
-            opRule[operation] =
-              typeof permission.when !== 'undefined' ? permission.when : true;
-          }
-        }
+    for (const roleName of Object.keys(roles || {})) {
+      const permissions = roles[roleName];
+      const can =
+        permissions && Array.isArray(permissions.can) ? permissions.can : [];
+      const inherits =
+        permissions && Array.isArray(permissions.inherits)
+          ? permissions.inherits.filter((p) => typeof p === 'string')
+          : [];
+      this._rules[roleName] =
+        this._rules[roleName] || createDict<RBAC.OperationRules>();
+      for (const permission of can) {
+        this._addPermission(roleName, permission);
       }
-      if (permissions.inherits) {
-        for (const refRole of permissions.inherits) {
-          this._refs[roleName] = this._refs[roleName] || {};
-          // this._rules[refRole] = this._rules[refRole] || {};
-          this._refs[roleName][refRole] = this._rules[refRole];
-        }
+      if (inherits.length !== 0) {
+        this._inherits[roleName] = inherits;
       }
     }
     this._compile();
@@ -98,15 +167,19 @@ export class RBAC {
     operation: string,
     when?: RBAC.WhenFn
   ): void {
-    this._rules[role] = this._rules[role] || {};
-    this._rules[role][resource] = this._rules[role][resource] || {};
-    this._rules[role][resource][operation] =
-      typeof when === 'undefined' ? true : when;
+    this._setRule(
+      role,
+      resource,
+      operation,
+      typeof when === 'undefined' ? true : when
+    );
     this._compile();
   }
 
   /**
    * Remove rule(s).
+   * Removing `role:*:*` also drops the role's inheritance, so the role and
+   * roles inheriting from it keep none of its permissions.
    * @public
    * @version 1.1.X
    * @param role user role
@@ -114,28 +187,23 @@ export class RBAC {
    * @param operation operation
    */
   public remove(role: string, resource = '*', operation = '*'): void {
-    if (resource === '*') {
-      if (operation === '*') {
-        // role:*:*
-        delete this._rules[role];
-      } else {
+    const resRule = this._rules[role];
+    if (resource === WILDCARD && operation === WILDCARD) {
+      // role:*:*
+      delete this._rules[role];
+      delete this._inherits[role];
+    } else if (resRule) {
+      if (resource === WILDCARD) {
         // role:*:operation
-        if (this._rules[role][resource]) {
-          delete this._rules[role][resource][operation];
+        for (const res of Object.keys(resRule)) {
+          delete resRule[res][operation];
         }
-        for (const [res, opRule] of Object.entries(this._rules[role])) {
-          if (Object.keys(opRule).indexOf(operation) !== -1) {
-            delete this._rules[role][res][operation];
-          }
-        }
-      }
-    } else {
-      if (operation === '*') {
+      } else if (operation === WILDCARD) {
         // role:resource:*
-        delete this._rules[role][resource];
-      } else {
+        delete resRule[resource];
+      } else if (resRule[resource]) {
         // role:resource:operation
-        delete this._rules[role][resource][operation];
+        delete resRule[resource][operation];
       }
     }
     this._compile();
@@ -175,37 +243,35 @@ export class RBAC {
     operation: string,
     context?: TContext
   ): boolean | Promise<boolean> {
-    let check: boolean | RBAC.WhenFn = false;
+    let check: unknown = false;
     const checkWhen = typeof context !== 'undefined';
     const rule = [role, resource, operation].join(SEPARATOR);
-    if (Object.hasOwnProperty.call(this._rulesCompiled, rule)) {
+    if (hasOwn(this._rulesCompiled, rule)) {
       check = this._rulesCompiled[rule];
     } else {
       const wildcardRules = [
-        [role, resource, '*'].join(SEPARATOR),
-        [role, '*', operation].join(SEPARATOR),
-        [role, '*', '*'].join(SEPARATOR),
+        [role, resource, WILDCARD].join(SEPARATOR),
+        [role, WILDCARD, operation].join(SEPARATOR),
+        [role, WILDCARD, WILDCARD].join(SEPARATOR),
       ];
+      let matched = false;
       for (const wcr of wildcardRules) {
-        if (Object.hasOwnProperty.call(this._rulesCompiled, wcr)) {
+        if (hasOwn(this._rulesCompiled, wcr)) {
           check = this._rulesCompiled[wcr];
-          if (this._memoize) {
-            // add to rules
-            this._rulesCompiled[rule] = this._rulesCompiled[wcr];
-            this._rules[role][resource] = this._rules[role][resource] || {};
-            this._rules[role][resource][operation] = check;
-          }
+          matched = true;
         }
+      }
+      if (matched && this._memoize) {
+        // Cached until the next add/remove recompiles the rules.
+        this._rulesCompiled[rule] = check as boolean | RBAC.WhenFn;
       }
     }
 
-    if (typeof check === 'boolean') {
-      return check;
+    if (typeof check === 'function') {
+      return checkWhen ? (check as RBAC.WhenFn)(context) : true;
     }
-    if (checkWhen) {
-      return check(context);
-    }
-    return Boolean(check);
+    // Anything but `true` (e.g. an invalid `when` value) denies access.
+    return check === true;
   }
 }
 
