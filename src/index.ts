@@ -86,25 +86,34 @@ export class RBAC {
     if (typeof permission === 'string') {
       const [resource, operation = WILDCARD] = permission.split(SEPARATOR);
       this._setRule(role, resource, operation, true);
-    } else if (
-      permission !== null &&
-      typeof permission === 'object' &&
-      typeof permission.name === 'string'
-    ) {
-      let resource = permission.name;
-      let operation: string | undefined = permission.operation;
-      if (!operation) {
-        const parts: Array<string | undefined> =
-          permission.name.split(SEPARATOR);
+    } else if (permission !== null && typeof permission === 'object') {
+      // Each property is read once, in the order name, operation, when, so
+      // getters can't make the checks and the stored rule disagree.
+      const name: unknown = permission.name;
+      if (typeof name !== 'string') {
+        return;
+      }
+      const explicit: unknown = permission.operation;
+      let resource = name;
+      let operation: string | undefined;
+      if (explicit === undefined) {
+        // `{ name: 'foo:read' }`; `{ name: 'foo' }` without operation keeps
+        // its historical meaning (operation `'undefined'`).
+        const parts: Array<string | undefined> = name.split(SEPARATOR);
         resource = parts[0] as string;
         operation = parts[1];
+      } else if (typeof explicit === 'string' && explicit !== '') {
+        operation = explicit;
+      } else {
+        // An empty or non-string `operation` grants nothing (fails closed).
+        return;
       }
+      const when: unknown = permission.when;
       this._setRule(
         role,
         resource,
-        // `{ name: 'foo' }` without operation keeps its historical meaning.
         String(operation),
-        typeof permission.when !== 'undefined' ? permission.when : true,
+        typeof when !== 'undefined' ? (when as boolean | RBAC.WhenFn) : true,
       );
     }
   }

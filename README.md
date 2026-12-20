@@ -99,6 +99,7 @@ Like with any object keys, integer-like role names in `inherits` (e.g. `'2'`) ar
 
 In string permissions (`'resource:operation'`) and in `{ name }` without `operation`, `:` separates the resource from the operation.
 A resource or operation whose name contains `:` must be passed separately: with `add` or as `{ name, operation }`.
+An explicit `operation` must be a non-empty string; a permission with an empty or non-string `operation` grants nothing.
 Names containing `:` don't collide with other rules: role `a` with resource `b:c` is distinct from role `a:b` with resource `c`.
 
 `can` method returns `boolean` if 3 arguments are passed to it.
