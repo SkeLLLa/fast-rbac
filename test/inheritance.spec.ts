@@ -123,19 +123,43 @@ describe('inheritance', () => {
   });
 
   describe('malformed inheritance fails closed', () => {
-    test('cycle does not throw and grants only declared rules', () => {
+    test('inheritance inside a cycle is ignored', () => {
       const rbac = new RBAC({
         roles: {
-          a: { can: ['x:read'], inherits: ['b'] },
+          a: { can: ['x:read'], inherits: ['b', 'ext'] },
           b: { can: ['y:read'], inherits: ['a'] },
+          ext: { can: ['e:read'] },
           c: { can: ['z:read'] },
+          d: { can: [], inherits: ['a'] },
         },
       });
-      expect(rbac.can('a', 'y', 'read')).toEqual(true);
-      expect(rbac.can('b', 'x', 'read')).toEqual(true);
+      expect(rbac.can('a', 'x', 'read')).toEqual(true);
+      expect(rbac.can('b', 'y', 'read')).toEqual(true);
+      expect(rbac.can('a', 'y', 'read')).toEqual(false);
+      expect(rbac.can('b', 'x', 'read')).toEqual(false);
       expect(rbac.can('a', 'z', 'read')).toEqual(false);
       expect(rbac.can('b', 'z', 'read')).toEqual(false);
       expect(rbac.can('a', 'x', 'delete')).toEqual(false);
+      // parents outside the cycle still apply
+      expect(rbac.can('a', 'e', 'read')).toEqual(true);
+      expect(rbac.can('b', 'e', 'read')).toEqual(false);
+      // a role inheriting a cycle member gets that member's rules only
+      expect(rbac.can('d', 'x', 'read')).toEqual(true);
+      expect(rbac.can('d', 'e', 'read')).toEqual(true);
+      expect(rbac.can('d', 'y', 'read')).toEqual(false);
+    });
+
+    test('cycle result does not depend on declaration order', () => {
+      const a = { can: ['x:read'], inherits: ['b'] };
+      const b = { can: ['y:read'], inherits: ['a'] };
+      for (const roles of [
+        { a, b },
+        { b, a },
+      ]) {
+        const rbac = new RBAC({ roles });
+        expect(rbac.can('a', 'y', 'read')).toEqual(false);
+        expect(rbac.can('b', 'x', 'read')).toEqual(false);
+      }
     });
 
     test('longer cycle through an inherit-only role', () => {
@@ -144,11 +168,14 @@ describe('inheritance', () => {
           a: { can: ['x:*'], inherits: ['c'] },
           b: { can: [], inherits: ['a'] },
           c: { can: [], inherits: ['b'] },
+          top: { can: [], inherits: ['c'] },
         },
       });
-      expect(rbac.can('c', 'x', 'read')).toEqual(true);
-      expect(rbac.can('b', 'x', 'read')).toEqual(true);
+      expect(rbac.can('a', 'x', 'read')).toEqual(true);
+      expect(rbac.can('c', 'x', 'read')).toEqual(false);
+      expect(rbac.can('b', 'x', 'read')).toEqual(false);
       expect(rbac.can('c', 'y', 'read')).toEqual(false);
+      expect(rbac.can('top', 'x', 'read')).toEqual(false);
     });
 
     test('self inheritance is ignored', () => {
@@ -328,6 +355,31 @@ describe('inheritance', () => {
       expect(await rbac.can('flipped', 'doc', 'read', {})).toEqual(true);
       expect(await rbac.can('left', 'doc', 'read', {})).toEqual(true);
       expect(await rbac.can('right', 'doc', 'read', {})).toEqual(false);
+    });
+
+    test('deep diamond graph compiles quickly', async () => {
+      const layers = 30;
+      const roles: RBAC.Options['roles'] = {
+        'l0-a': { can: [{ name: 'doc:read', when: deny }, 'a:*'] },
+        'l0-b': { can: ['doc:read', 'b:*'] },
+      };
+      for (let i = 1; i < layers; i++) {
+        const below = [`l${i - 1}-a`, `l${i - 1}-b`];
+        roles[`l${i}-a`] = { can: [`a${i}:read`], inherits: below };
+        roles[`l${i}-b`] = { can: [], inherits: below };
+      }
+      const started = Date.now();
+      const rbac = new RBAC({ roles });
+      rbac.add('l0-b', 'late', 'read');
+      expect(Date.now() - started).toBeLessThan(1000);
+      const top = `l${layers - 1}-a`;
+      expect(rbac.can(top, 'a', 'x')).toEqual(true);
+      expect(rbac.can(top, 'b', 'x')).toEqual(true);
+      expect(rbac.can(top, 'a1', 'read')).toEqual(true);
+      expect(rbac.can(top, 'late', 'read')).toEqual(true);
+      expect(rbac.can(top, 'c', 'x')).toEqual(false);
+      // l0-b is merged after l0-a, so its grant wins
+      expect(await rbac.can(top, 'doc', 'read', {})).toEqual(true);
     });
 
     test('later parents override earlier ones', async () => {
