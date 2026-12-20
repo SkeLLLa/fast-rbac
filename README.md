@@ -90,7 +90,11 @@ For more details refer to [benchmark doc](benchmark/BENCHMARK.md).
 
 ## Usage
 
-** NOTE **: No cyclic roles inheritance. You've been warned.
+Roles can be declared in any order: a role may inherit from roles defined after it.
+Inheritance is resolved by role name, so rules added to a parent later with `add` are inherited too.
+An unknown parent role grants nothing, and self or cyclic inheritance doesn't throw:
+each role gets the rules of every role it can reach through `inherits`.
+Own rules of a role take precedence over inherited ones.
 
 `can` method returns `boolean` if 3 arguments are passed to it.
 It could return `Promise` if rule has `when` function and `context` is passed.
@@ -114,20 +118,17 @@ const a = new RBAC({
       can: [
         {
           name: '*:read',
-          when: (ctx) => {
-            const result: Promise<boolean> = new Promise((resolve) => {
-              resolve(ctx.color === 'red');
-            });
-            return result;
-          },
+          when: (ctx) => Promise.resolve(ctx.color === 'red'),
         },
       ],
     },
   },
 });
 
-
 console.log(a.can('user', 'dog', 'read')); // true
+console.log(a.can('prouser', 'dog', 'read')); // true, inherited from user
+console.log(a.can('prouser', 'bird', 'read')); // true, inherited from reader
+console.log(a.can('prouser', 'cat', 'delete')); // false
 
 (async () => {
   console.log(await a.can('anon', 'cat', 'read', { color: 'red' })); // true
@@ -140,6 +141,11 @@ a.remove('someone', 'something', 'read');
 console.log(a.can('someone', 'something', 'read')); // false
 ```
 
+`remove(role, resource = '*', operation = '*')` removes the role's own rules.
+`remove(role)` removes all of them together with the role's `inherits`,
+so the role and every role inheriting from it lose those permissions.
+Inherited rules are not affected by removing a single rule of an inheriting role.
+
 <sub>[Back to top](#toc)</sub>
 
 ## ToDo List
@@ -149,7 +155,7 @@ PRs welcome!
 - [x] Add/delete roles in runtime
 - [x] Add some unit tests
 - [ ] Add possibility to add/delete roles inherits
-- [ ] Deal with circular role inheritance (but I'm totally ok with callstack error)
+- [x] Deal with circular role inheritance
 
 ## Docs
 

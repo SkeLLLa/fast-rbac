@@ -1,9 +1,8 @@
-import { describe, test } from 'node:test';
-import assert from 'node:assert/strict';
+import { describe, test, expect } from '@jest/globals';
 import RBAC from '../src/index';
 
 describe('inheritance', () => {
-  describe('inherit-only role with wildcard (advisory)', () => {
+  describe('inherit-only role with wildcard', () => {
     const roles = {
       user: { can: ['cat:create', 'dog:*'] },
       pro: { can: ['cat:update'], inherits: ['user'] },
@@ -12,32 +11,32 @@ describe('inheritance', () => {
 
     test('wildcard check through inherit-only role does not throw', () => {
       const rbac = new RBAC({ roles });
-      assert.equal(rbac.can('editor', 'dog', 'read'), true);
+      expect(rbac.can('editor', 'dog', 'read')).toEqual(true);
       // memoized result is served on the second call
-      assert.equal(rbac['_rulesCompiled']['editor:dog:read'], true);
-      assert.equal(rbac.can('editor', 'dog', 'read'), true);
+      expect(rbac['_rulesCompiled']['editor:dog:read']).toEqual(true);
+      expect(rbac.can('editor', 'dog', 'read')).toEqual(true);
     });
 
     test('wildcard check without memoization', () => {
       const rbac = new RBAC({ roles, memoize: false });
-      assert.equal(rbac.can('editor', 'dog', 'read'), true);
-      assert.equal(rbac['_rulesCompiled']['editor:dog:read'], undefined);
+      expect(rbac.can('editor', 'dog', 'read')).toEqual(true);
+      expect(rbac['_rulesCompiled']['editor:dog:read']).toBeUndefined();
     });
 
     test('controls', () => {
       const rbac = new RBAC({ roles });
-      assert.equal(rbac.can('editor', 'cat', 'create'), true);
-      assert.equal(rbac.can('editor', 'cat', 'update'), true);
-      assert.equal(rbac.can('pro', 'dog', 'read'), true);
-      assert.equal(rbac.can('user', 'cat', 'delete'), false);
-      assert.equal(rbac.can('editor', 'cat', 'delete'), false);
-      assert.equal(rbac.can('editor', 'bird', 'read'), false);
+      expect(rbac.can('editor', 'cat', 'create')).toEqual(true);
+      expect(rbac.can('editor', 'cat', 'update')).toEqual(true);
+      expect(rbac.can('pro', 'dog', 'read')).toEqual(true);
+      expect(rbac.can('user', 'cat', 'delete')).toEqual(false);
+      expect(rbac.can('editor', 'cat', 'delete')).toEqual(false);
+      expect(rbac.can('editor', 'bird', 'read')).toEqual(false);
     });
 
     test('wildcard denial through inherit-only role is not memoized', () => {
       const rbac = new RBAC({ roles });
-      assert.equal(rbac.can('editor', 'bird', 'read'), false);
-      assert.equal(rbac['_rulesCompiled']['editor:bird:read'], undefined);
+      expect(rbac.can('editor', 'bird', 'read')).toEqual(false);
+      expect(rbac['_rulesCompiled']['editor:bird:read']).toBeUndefined();
     });
 
     test('inherit-only role without `can` at all', () => {
@@ -47,12 +46,12 @@ describe('inheritance', () => {
           editor: { inherits: ['user'] } as unknown as RBAC.RulesObject,
         },
       });
-      assert.equal(rbac.can('editor', 'dog', 'read'), true);
-      assert.equal(rbac.can('editor', 'cat', 'read'), false);
+      expect(rbac.can('editor', 'dog', 'read')).toEqual(true);
+      expect(rbac.can('editor', 'cat', 'read')).toEqual(false);
     });
   });
 
-  describe('declaration order (advisory)', () => {
+  describe('declaration order', () => {
     test('README example order constructs and resolves parents', async () => {
       const rbac = new RBAC({
         roles: {
@@ -73,26 +72,23 @@ describe('inheritance', () => {
           },
         },
       });
-      assert.equal(rbac.can('user', 'dog', 'read'), true);
-      assert.equal(
-        await rbac.can('anon', 'cat', 'read', { color: 'red' }),
+      expect(rbac.can('user', 'dog', 'read')).toEqual(true);
+      expect(await rbac.can('anon', 'cat', 'read', { color: 'red' })).toEqual(
         true
       );
-      assert.equal(
-        await rbac.can('anon', 'cat', 'read', { color: 'blue' }),
+      expect(await rbac.can('anon', 'cat', 'read', { color: 'blue' })).toEqual(
         false
       );
       // reader's own `*:read` overrides the conditional one from anon
-      assert.equal(
-        await rbac.can('reader', 'cat', 'read', { color: 'blue' }),
-        true
-      );
+      expect(
+        await rbac.can('reader', 'cat', 'read', { color: 'blue' })
+      ).toEqual(true);
       // prouser gets parents defined after it
-      assert.equal(rbac.can('prouser', 'bird', 'read'), true);
-      assert.equal(rbac.can('prouser', 'dog', 'delete'), true);
-      assert.equal(rbac.can('prouser', 'cat', 'update'), true);
-      assert.equal(rbac.can('prouser', 'cat', 'delete'), false);
-      assert.equal(rbac.can('admin', 'anything', 'delete'), true);
+      expect(rbac.can('prouser', 'bird', 'read')).toEqual(true);
+      expect(rbac.can('prouser', 'dog', 'delete')).toEqual(true);
+      expect(rbac.can('prouser', 'cat', 'update')).toEqual(true);
+      expect(rbac.can('prouser', 'cat', 'delete')).toEqual(false);
+      expect(rbac.can('admin', 'anything', 'delete')).toEqual(true);
     });
 
     test('result does not depend on declaration order', () => {
@@ -106,11 +102,11 @@ describe('inheritance', () => {
       ];
       for (const roles of orders) {
         const rbac = new RBAC({ roles });
-        assert.equal(rbac.can('grandchild', 'doc', 'read'), true);
-        assert.equal(rbac.can('grandchild', 'doc', 'update'), true);
-        assert.equal(rbac.can('grandchild', 'img', 'delete'), true);
-        assert.equal(rbac.can('grandchild', 'doc', 'delete'), false);
-        assert.equal(rbac.can('parent', 'doc', 'update'), false);
+        expect(rbac.can('grandchild', 'doc', 'read')).toEqual(true);
+        expect(rbac.can('grandchild', 'doc', 'update')).toEqual(true);
+        expect(rbac.can('grandchild', 'img', 'delete')).toEqual(true);
+        expect(rbac.can('grandchild', 'doc', 'delete')).toEqual(false);
+        expect(rbac.can('parent', 'doc', 'update')).toEqual(false);
       }
     });
 
@@ -121,8 +117,8 @@ describe('inheritance', () => {
           user: { can: [{ name: 'foo:read', when: () => false }] },
         },
       });
-      assert.equal(await rbac.can('user', 'foo', 'read', {}), false);
-      assert.equal(await rbac.can('admin', 'foo', 'read', {}), true);
+      expect(await rbac.can('user', 'foo', 'read', {})).toEqual(false);
+      expect(await rbac.can('admin', 'foo', 'read', {})).toEqual(true);
     });
   });
 
@@ -135,11 +131,11 @@ describe('inheritance', () => {
           c: { can: ['z:read'] },
         },
       });
-      assert.equal(rbac.can('a', 'y', 'read'), true);
-      assert.equal(rbac.can('b', 'x', 'read'), true);
-      assert.equal(rbac.can('a', 'z', 'read'), false);
-      assert.equal(rbac.can('b', 'z', 'read'), false);
-      assert.equal(rbac.can('a', 'x', 'delete'), false);
+      expect(rbac.can('a', 'y', 'read')).toEqual(true);
+      expect(rbac.can('b', 'x', 'read')).toEqual(true);
+      expect(rbac.can('a', 'z', 'read')).toEqual(false);
+      expect(rbac.can('b', 'z', 'read')).toEqual(false);
+      expect(rbac.can('a', 'x', 'delete')).toEqual(false);
     });
 
     test('longer cycle through an inherit-only role', () => {
@@ -150,17 +146,17 @@ describe('inheritance', () => {
           c: { can: [], inherits: ['b'] },
         },
       });
-      assert.equal(rbac.can('c', 'x', 'read'), true);
-      assert.equal(rbac.can('b', 'x', 'read'), true);
-      assert.equal(rbac.can('c', 'y', 'read'), false);
+      expect(rbac.can('c', 'x', 'read')).toEqual(true);
+      expect(rbac.can('b', 'x', 'read')).toEqual(true);
+      expect(rbac.can('c', 'y', 'read')).toEqual(false);
     });
 
     test('self inheritance is ignored', () => {
       const rbac = new RBAC({
         roles: { a: { can: ['x:read'], inherits: ['a'] } },
       });
-      assert.equal(rbac.can('a', 'x', 'read'), true);
-      assert.equal(rbac.can('a', 'x', 'write'), false);
+      expect(rbac.can('a', 'x', 'read')).toEqual(true);
+      expect(rbac.can('a', 'x', 'write')).toEqual(false);
     });
 
     test('unknown parent contributes nothing', () => {
@@ -170,9 +166,9 @@ describe('inheritance', () => {
           b: { can: [], inherits: ['ghost'] },
         },
       });
-      assert.equal(rbac.can('a', 'x', 'read'), true);
-      assert.equal(rbac.can('a', 'y', 'read'), false);
-      assert.equal(rbac.can('b', 'x', 'read'), false);
+      expect(rbac.can('a', 'x', 'read')).toEqual(true);
+      expect(rbac.can('a', 'y', 'read')).toEqual(false);
+      expect(rbac.can('b', 'x', 'read')).toEqual(false);
     });
 
     test('non-array `inherits` is ignored, not iterated per character', () => {
@@ -182,8 +178,8 @@ describe('inheritance', () => {
           u: { can: ['x:read'], inherits: 'admin' as unknown as string[] },
         },
       });
-      assert.equal(rbac.can('u', 'secret', 'read'), false);
-      assert.equal(rbac.can('u', 'x', 'read'), true);
+      expect(rbac.can('u', 'secret', 'read')).toEqual(false);
+      expect(rbac.can('u', 'x', 'read')).toEqual(true);
     });
 
     test('non-string entries in `inherits` are ignored', () => {
@@ -193,7 +189,7 @@ describe('inheritance', () => {
           u: { can: [], inherits: [null, 1, 'a'] as unknown as string[] },
         },
       });
-      assert.equal(rbac.can('u', 'x', 'read'), true);
+      expect(rbac.can('u', 'x', 'read')).toEqual(true);
     });
   });
 
@@ -206,16 +202,16 @@ describe('inheritance', () => {
         },
       });
       rbac.add('user', 'bar', '*');
-      assert.equal(rbac.can('editor', 'bar', 'delete'), true);
+      expect(rbac.can('editor', 'bar', 'delete')).toEqual(true);
     });
 
     test('rules added to a not yet defined parent are inherited', () => {
       const rbac = new RBAC({
         roles: { editor: { can: [], inherits: ['user'] } },
       });
-      assert.equal(rbac.can('editor', 'foo', 'read'), false);
+      expect(rbac.can('editor', 'foo', 'read')).toEqual(false);
       rbac.add('user', 'foo', 'read');
-      assert.equal(rbac.can('editor', 'foo', 'read'), true);
+      expect(rbac.can('editor', 'foo', 'read')).toEqual(true);
     });
 
     test('rules added to an inherit-only role', () => {
@@ -226,9 +222,9 @@ describe('inheritance', () => {
         },
       });
       rbac.add('editor', 'bar', '*');
-      assert.equal(rbac.can('editor', 'bar', 'write'), true);
-      assert.equal(rbac.can('editor', 'foo', 'read'), true);
-      assert.equal(rbac.can('user', 'bar', 'write'), false);
+      expect(rbac.can('editor', 'bar', 'write')).toEqual(true);
+      expect(rbac.can('editor', 'foo', 'read')).toEqual(true);
+      expect(rbac.can('user', 'bar', 'write')).toEqual(false);
     });
 
     test('removing a parent revokes inherited rules', () => {
@@ -239,12 +235,12 @@ describe('inheritance', () => {
           editor: { can: [], inherits: ['user'] },
         },
       });
-      assert.equal(rbac.can('editor', 'foo', 'read'), true);
+      expect(rbac.can('editor', 'foo', 'read')).toEqual(true);
       rbac.remove('guest');
-      assert.equal(rbac.can('guest', 'foo', 'read'), false);
-      assert.equal(rbac.can('user', 'foo', 'read'), false);
-      assert.equal(rbac.can('editor', 'foo', 'read'), false);
-      assert.equal(rbac.can('editor', 'bar', 'read'), true);
+      expect(rbac.can('guest', 'foo', 'read')).toEqual(false);
+      expect(rbac.can('user', 'foo', 'read')).toEqual(false);
+      expect(rbac.can('editor', 'foo', 'read')).toEqual(false);
+      expect(rbac.can('editor', 'bar', 'read')).toEqual(true);
     });
 
     test('removing a role drops its inherited rules too', () => {
@@ -256,11 +252,11 @@ describe('inheritance', () => {
         },
       });
       rbac.remove('user');
-      assert.equal(rbac.can('user', 'foo', 'read'), false);
-      assert.equal(rbac.can('user', 'bar', 'read'), false);
+      expect(rbac.can('user', 'foo', 'read')).toEqual(false);
+      expect(rbac.can('user', 'bar', 'read')).toEqual(false);
       rbac.remove('editor');
-      assert.equal(rbac.can('editor', 'foo', 'read'), false);
-      assert.equal(rbac.can('guest', 'foo', 'read'), true);
+      expect(rbac.can('editor', 'foo', 'read')).toEqual(false);
+      expect(rbac.can('guest', 'foo', 'read')).toEqual(true);
     });
 
     test('memoized inherited wildcard is dropped when the parent loses it', () => {
@@ -271,20 +267,20 @@ describe('inheritance', () => {
           editor: { can: [], inherits: ['user'] },
         },
       });
-      assert.equal(rbac.can('user', 'foo', 'read'), true);
-      assert.equal(rbac.can('editor', 'foo', 'read'), true);
+      expect(rbac.can('user', 'foo', 'read')).toEqual(true);
+      expect(rbac.can('editor', 'foo', 'read')).toEqual(true);
       rbac.remove('guest', '*', 'read');
-      assert.equal(rbac.can('user', 'foo', 'read'), false);
-      assert.equal(rbac.can('editor', 'foo', 'read'), false);
-      assert.equal(rbac.can('user', 'bar', 'update'), true);
+      expect(rbac.can('user', 'foo', 'read')).toEqual(false);
+      expect(rbac.can('editor', 'foo', 'read')).toEqual(false);
+      expect(rbac.can('user', 'bar', 'update')).toEqual(true);
     });
 
     test('memoized wildcard is dropped when the role loses it', () => {
       const rbac = new RBAC({ roles: { user: { can: ['foo:*', 'bar:*'] } } });
-      assert.equal(rbac.can('user', 'foo', 'read'), true);
+      expect(rbac.can('user', 'foo', 'read')).toEqual(true);
       rbac.remove('user', 'foo');
-      assert.equal(rbac.can('user', 'foo', 'read'), false);
-      assert.equal(rbac.can('user', 'bar', 'read'), true);
+      expect(rbac.can('user', 'foo', 'read')).toEqual(false);
+      expect(rbac.can('user', 'bar', 'read')).toEqual(true);
     });
   });
 });
