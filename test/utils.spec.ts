@@ -1,8 +1,10 @@
-import { describe, test, expect } from '@jest/globals';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
 import { mergeRoles, flatten } from '../src/utils';
 
-describe('utils', () => {
-  describe('mergeRoles', () => {
+void describe('utils', () => {
+  void describe('mergeRoles', () => {
     const foo = {
       a: 1,
       b: {
@@ -27,11 +29,11 @@ describe('utils', () => {
         e: 4,
       },
     };
-    test('merges object', () => {
-      expect(mergeRoles({}, foo, bar)).toEqual(foobar);
+    void it('merges object', () => {
+      assert.deepStrictEqual(mergeRoles({}, foo, bar), foobar);
     });
   });
-  describe('flatten', () => {
+  void describe('flatten', () => {
     const foo = {
       a: {
         b: {
@@ -64,16 +66,16 @@ describe('utils', () => {
       b: null,
     };
 
-    test('default separator', () => {
-      expect(flatten(foo)).toEqual(fooFlat);
+    void it('default separator', () => {
+      assert.deepStrictEqual(flatten(foo), fooFlat);
     });
 
-    test('custom separator', () => {
-      expect(flatten(foo, ':')).toEqual(fooFlatSep);
+    void it('custom separator', () => {
+      assert.deepStrictEqual(flatten(foo, ':'), fooFlatSep);
     });
 
-    test('invalid object', () => {
-      expect(flatten(invalid)).toEqual(invalid);
+    void it('invalid object', () => {
+      assert.deepStrictEqual(flatten(invalid), invalid);
     });
   });
 });

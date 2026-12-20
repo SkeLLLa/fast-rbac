@@ -1,15 +1,17 @@
-import { describe, test, expect } from '@jest/globals';
-import module from '../src/index';
-import { name } from '../package.json';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 
-describe(name, () => {
-  test('module exported', () => {
-    expect(module).toBeDefined();
+import { name } from '../package.json';
+import module from '../src/index';
+
+void describe(name, () => {
+  void it('module exported', () => {
+    assert.notStrictEqual(module, undefined);
   });
 
-  test('interface exported', () => {
-    expect(typeof module.prototype.can).toBe('function');
-    expect(typeof module.prototype.add).toBe('function');
-    expect(typeof module.prototype.remove).toBe('function');
+  void it('interface exported', () => {
+    assert.strictEqual(typeof module.prototype.can, 'function');
+    assert.strictEqual(typeof module.prototype.add, 'function');
+    assert.strictEqual(typeof module.prototype.remove, 'function');
   });
 });

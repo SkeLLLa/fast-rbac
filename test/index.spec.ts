@@ -1,8 +1,10 @@
-import { describe, test, expect } from '@jest/globals';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
 import RBAC from '../src/index';
 
-describe('rbac', () => {
-  describe('can', () => {
+void describe('rbac', () => {
+  void describe('can', () => {
     const basic = new RBAC({
       roles: {
         guest: {
@@ -101,214 +103,333 @@ describe('rbac', () => {
       },
     });
 
-    describe('basic', () => {
-      test('nonexist:can:false', () => {
-        expect(basic.can('somebody', 'foo', 'read')).toEqual(false);
-        expect(basic['_rulesCompiled']['somebody:foo:read']).toBeUndefined();
-      });
-      test('can:true', () => {
-        expect(basic.can('guest', 'foo', 'read')).toEqual(true);
-        expect(basic['_rulesCompiled']['guest:foo:read']).toEqual(true);
-      });
-      test('can:false', () => {
-        expect(basic.can('guest', 'foo', 'update')).toEqual(false);
-        expect(basic['_rulesCompiled']['guest:foo:update']).toBeUndefined();
-      });
-      test('can:true', () => {
-        expect(basic.can('user', 'foo', 'update')).toEqual(true);
-        expect(basic['_rulesCompiled']['user:foo:update']).toEqual(true);
-      });
-      test('can:false', () => {
-        expect(basic.can('user', 'foo', 'remove')).toEqual(false);
-        expect(basic['_rulesCompiled']['user:foo:remove']).toBeUndefined();
-      });
-      test('can:true', () => {
-        expect(basic.can('admin', 'foo', 'remove')).toEqual(true);
-        expect(basic['_rulesCompiled']['admin:foo:remove']).toEqual(true);
-      });
-      test('can:false', () => {
-        expect(basic.can('admin', 'foo', 'create')).toEqual(false);
-        expect(basic['_rulesCompiled']['admin:foo:create']).toBeUndefined();
-      });
-      test('can:nowhen:true', () => {
-        expect(basic.can('superadmin', 'foo', 'create')).toEqual(true);
-        expect(basic['_rulesCompiled']['superadmin:foo:create']).toBeDefined();
-      });
-      test('can:nowhen:false', () => {
-        expect(basic.can('superadmin', 'foo', 'read')).toEqual(false);
-        expect(basic['_rulesCompiled']['superadmin:foo:read']).toBeUndefined();
-      });
-      test('can:when:true', async () => {
-        await expect(
-          basic.can('superadmin', 'foo', 'create', { userId: 1, ownerId: 1 })
-        ).resolves.toEqual(true);
-        expect(basic['_rulesCompiled']['superadmin:foo:create']).toBeDefined();
-      });
-      test('can:when:false', async () => {
-        await expect(
-          basic.can('superadmin', 'foo', 'create', { userId: 1, ownerId: 2 })
-        ).resolves.toEqual(false);
-        expect(basic['_rulesCompiled']['superadmin:foo:create']).toBeDefined();
-      });
-    });
-    describe('wildcard', () => {
-      test('can:true', () => {
-        expect(wildcard.can('guest', 'foo', 'read')).toEqual(true);
-        expect(wildcard['_rulesCompiled']['guest:foo:read']).toEqual(true);
-      });
-      test('can:false', () => {
-        expect(wildcard.can('guest', 'foo', 'update')).toEqual(false);
-        expect(wildcard['_rulesCompiled']['guest:foo:update']).toBeUndefined();
-      });
-      test('can:true', () => {
-        expect(wildcard.can('user', 'foo', 'read')).toEqual(true);
-        expect(wildcard['_rulesCompiled']['user:foo:read']).toEqual(true);
-      });
-      test('can:false', () => {
-        expect(wildcard.can('user', 'bar', 'update')).toEqual(false);
-        expect(wildcard['_rulesCompiled']['user:bar:update']).toBeUndefined();
-      });
-      test('can:true', () => {
-        expect(wildcard.can('admin', 'foo', 'read')).toEqual(true);
-        expect(wildcard['_rulesCompiled']['admin:foo:read']).toEqual(true);
-      });
-      test('can:noMemo:true', () => {
-        expect(wildcardNoMemo.can('user', 'foo', 'read')).toEqual(true);
-        expect(
-          wildcardNoMemo['_rulesCompiled']['user:foo:read']
-        ).toBeUndefined();
-      });
-    });
-    describe('hierarchical', () => {
-      test('can:nonexist:false', () => {
-        expect(hierarchical.can('somebody', 'foo', 'read')).toEqual(false);
-        expect(
-          hierarchical['_rulesCompiled']['somebody:foo:read']
-        ).toBeUndefined();
-      });
-      test('can:true', () => {
-        expect(hierarchical.can('guest', 'foo', 'read')).toEqual(true);
-        expect(hierarchical['_rulesCompiled']['guest:foo:read']).toEqual(true);
-      });
-      test('can:false', () => {
-        expect(hierarchical.can('guest', 'foo', 'update')).toEqual(false);
-        expect(
-          hierarchical['_rulesCompiled']['guest:foo:update']
-        ).toBeUndefined();
-      });
-      test('can:true', () => {
-        expect(hierarchical.can('anon', 'foo', 'read')).toEqual(true);
-        expect(hierarchical['_rulesCompiled']['anon:foo:read']).toEqual(true);
-      });
-      test('can:false', () => {
-        expect(hierarchical.can('anon', 'foo', 'update')).toEqual(false);
-        expect(
-          hierarchical['_rulesCompiled']['anon:foo:update']
-        ).toBeUndefined();
-      });
-      test('can:true', () => {
-        expect(hierarchical.can('user', 'foo', 'update')).toEqual(true);
-        expect(hierarchical.can('user', 'foo', 'read')).toEqual(true);
-        expect(hierarchical['_rulesCompiled']['user:foo:update']).toEqual(true);
-        expect(hierarchical['_rulesCompiled']['user:foo:read']).toEqual(true);
-      });
-      test('can:false', () => {
-        expect(hierarchical.can('user', 'foo', 'remove')).toEqual(false);
-        expect(
-          hierarchical['_rulesCompiled']['user:foo:remove']
-        ).toBeUndefined();
-      });
-      test('can:true', () => {
-        expect(hierarchical.can('admin', 'foo', 'remove')).toEqual(true);
-        expect(hierarchical.can('admin', 'foo', 'read')).toEqual(true);
-        expect(hierarchical.can('admin', 'foo', 'update')).toEqual(true);
-        expect(hierarchical['_rulesCompiled']['admin:foo:remove']).toEqual(
-          true
-        );
-        expect(hierarchical['_rulesCompiled']['admin:foo:read']).toEqual(true);
-        expect(hierarchical['_rulesCompiled']['admin:foo:update']).toEqual(
-          true
+    void describe('basic', () => {
+      void it('nonexist:can:false', () => {
+        assert.deepStrictEqual(basic.can('somebody', 'foo', 'read'), false);
+        assert.strictEqual(
+          basic['_rulesCompiled']['somebody:foo:read'],
+          undefined,
         );
       });
-      test('can:false', () => {
-        expect(hierarchical.can('admin', 'foo', 'create')).toEqual(false);
-        expect(
-          hierarchical['_rulesCompiled']['admin:foo:create']
-        ).toBeUndefined();
+      void it('can:true', () => {
+        assert.deepStrictEqual(basic.can('guest', 'foo', 'read'), true);
+        assert.deepStrictEqual(basic['_rulesCompiled']['guest:foo:read'], true);
       });
-      test('can:nowhen:true', () => {
-        expect(hierarchical.can('superadmin', 'foo', 'create')).toEqual(true);
-        expect(hierarchical.can('superadmin', 'foo', 'remove')).toEqual(true);
-        expect(hierarchical.can('superadmin', 'foo', 'update')).toEqual(true);
-        expect(hierarchical.can('superadmin', 'foo', 'read')).toEqual(true);
-        expect(
-          hierarchical['_rulesCompiled']['superadmin:foo:create']
-        ).toBeDefined();
-        expect(
-          hierarchical['_rulesCompiled']['superadmin:foo:remove']
-        ).toBeDefined();
-        expect(
-          hierarchical['_rulesCompiled']['superadmin:foo:update']
-        ).toBeDefined();
-        expect(
-          hierarchical['_rulesCompiled']['superadmin:foo:read']
-        ).toBeDefined();
-      });
-      test('can:nowhen:false', () => {
-        expect(hierarchical.can('superadmin', 'foo', 'restricted')).toEqual(
-          false
+      void it('can:false', () => {
+        assert.deepStrictEqual(basic.can('guest', 'foo', 'update'), false);
+        assert.strictEqual(
+          basic['_rulesCompiled']['guest:foo:update'],
+          undefined,
         );
-        expect(
-          hierarchical['_rulesCompiled']['superadmin:foo:restricted']
-        ).toBeUndefined();
       });
-      test('can:when:true', async () => {
-        await expect(
-          hierarchical.can('superadmin', 'foo', 'create', {
+      void it('can:true', () => {
+        assert.deepStrictEqual(basic.can('user', 'foo', 'update'), true);
+        assert.deepStrictEqual(
+          basic['_rulesCompiled']['user:foo:update'],
+          true,
+        );
+      });
+      void it('can:false', () => {
+        assert.deepStrictEqual(basic.can('user', 'foo', 'remove'), false);
+        assert.strictEqual(
+          basic['_rulesCompiled']['user:foo:remove'],
+          undefined,
+        );
+      });
+      void it('can:true', () => {
+        assert.deepStrictEqual(basic.can('admin', 'foo', 'remove'), true);
+        assert.deepStrictEqual(
+          basic['_rulesCompiled']['admin:foo:remove'],
+          true,
+        );
+      });
+      void it('can:false', () => {
+        assert.deepStrictEqual(basic.can('admin', 'foo', 'create'), false);
+        assert.strictEqual(
+          basic['_rulesCompiled']['admin:foo:create'],
+          undefined,
+        );
+      });
+      void it('can:nowhen:true', () => {
+        assert.deepStrictEqual(basic.can('superadmin', 'foo', 'create'), true);
+        assert.notStrictEqual(
+          basic['_rulesCompiled']['superadmin:foo:create'],
+          undefined,
+        );
+      });
+      void it('can:nowhen:false', () => {
+        assert.deepStrictEqual(basic.can('superadmin', 'foo', 'read'), false);
+        assert.strictEqual(
+          basic['_rulesCompiled']['superadmin:foo:read'],
+          undefined,
+        );
+      });
+      void it('can:when:true', async () => {
+        assert.deepStrictEqual(
+          await basic.can('superadmin', 'foo', 'create', {
             userId: 1,
             ownerId: 1,
-          })
-        ).resolves.toEqual(true);
-        expect(
-          hierarchical['_rulesCompiled']['superadmin:foo:create']
-        ).toBeDefined();
+          }),
+          true,
+        );
+        assert.notStrictEqual(
+          basic['_rulesCompiled']['superadmin:foo:create'],
+          undefined,
+        );
       });
-      test('can:when:false', async () => {
-        await expect(
-          hierarchical.can('superadmin', 'foo', 'create', {
+      void it('can:when:false', async () => {
+        assert.deepStrictEqual(
+          await basic.can('superadmin', 'foo', 'create', {
             userId: 1,
             ownerId: 2,
-          })
-        ).resolves.toEqual(false);
-        expect(
-          hierarchical['_rulesCompiled']['superadmin:foo:create']
-        ).toBeDefined();
+          }),
+          false,
+        );
+        assert.notStrictEqual(
+          basic['_rulesCompiled']['superadmin:foo:create'],
+          undefined,
+        );
+      });
+    });
+    void describe('wildcard', () => {
+      void it('can:true', () => {
+        assert.deepStrictEqual(wildcard.can('guest', 'foo', 'read'), true);
+        assert.deepStrictEqual(
+          wildcard['_rulesCompiled']['guest:foo:read'],
+          true,
+        );
+      });
+      void it('can:false', () => {
+        assert.deepStrictEqual(wildcard.can('guest', 'foo', 'update'), false);
+        assert.strictEqual(
+          wildcard['_rulesCompiled']['guest:foo:update'],
+          undefined,
+        );
+      });
+      void it('can:true', () => {
+        assert.deepStrictEqual(wildcard.can('user', 'foo', 'read'), true);
+        assert.deepStrictEqual(
+          wildcard['_rulesCompiled']['user:foo:read'],
+          true,
+        );
+      });
+      void it('can:false', () => {
+        assert.deepStrictEqual(wildcard.can('user', 'bar', 'update'), false);
+        assert.strictEqual(
+          wildcard['_rulesCompiled']['user:bar:update'],
+          undefined,
+        );
+      });
+      void it('can:true', () => {
+        assert.deepStrictEqual(wildcard.can('admin', 'foo', 'read'), true);
+        assert.deepStrictEqual(
+          wildcard['_rulesCompiled']['admin:foo:read'],
+          true,
+        );
+      });
+      void it('can:noMemo:true', () => {
+        assert.deepStrictEqual(wildcardNoMemo.can('user', 'foo', 'read'), true);
+        assert.strictEqual(
+          wildcardNoMemo['_rulesCompiled']['user:foo:read'],
+          undefined,
+        );
+      });
+    });
+    void describe('hierarchical', () => {
+      void it('can:nonexist:false', () => {
+        assert.deepStrictEqual(
+          hierarchical.can('somebody', 'foo', 'read'),
+          false,
+        );
+        assert.strictEqual(
+          hierarchical['_rulesCompiled']['somebody:foo:read'],
+          undefined,
+        );
+      });
+      void it('can:true', () => {
+        assert.deepStrictEqual(hierarchical.can('guest', 'foo', 'read'), true);
+        assert.deepStrictEqual(
+          hierarchical['_rulesCompiled']['guest:foo:read'],
+          true,
+        );
+      });
+      void it('can:false', () => {
+        assert.deepStrictEqual(
+          hierarchical.can('guest', 'foo', 'update'),
+          false,
+        );
+        assert.strictEqual(
+          hierarchical['_rulesCompiled']['guest:foo:update'],
+          undefined,
+        );
+      });
+      void it('can:true', () => {
+        assert.deepStrictEqual(hierarchical.can('anon', 'foo', 'read'), true);
+        assert.deepStrictEqual(
+          hierarchical['_rulesCompiled']['anon:foo:read'],
+          true,
+        );
+      });
+      void it('can:false', () => {
+        assert.deepStrictEqual(
+          hierarchical.can('anon', 'foo', 'update'),
+          false,
+        );
+        assert.strictEqual(
+          hierarchical['_rulesCompiled']['anon:foo:update'],
+          undefined,
+        );
+      });
+      void it('can:true', () => {
+        assert.deepStrictEqual(hierarchical.can('user', 'foo', 'update'), true);
+        assert.deepStrictEqual(hierarchical.can('user', 'foo', 'read'), true);
+        assert.deepStrictEqual(
+          hierarchical['_rulesCompiled']['user:foo:update'],
+          true,
+        );
+        assert.deepStrictEqual(
+          hierarchical['_rulesCompiled']['user:foo:read'],
+          true,
+        );
+      });
+      void it('can:false', () => {
+        assert.deepStrictEqual(
+          hierarchical.can('user', 'foo', 'remove'),
+          false,
+        );
+        assert.strictEqual(
+          hierarchical['_rulesCompiled']['user:foo:remove'],
+          undefined,
+        );
+      });
+      void it('can:true', () => {
+        assert.deepStrictEqual(
+          hierarchical.can('admin', 'foo', 'remove'),
+          true,
+        );
+        assert.deepStrictEqual(hierarchical.can('admin', 'foo', 'read'), true);
+        assert.deepStrictEqual(
+          hierarchical.can('admin', 'foo', 'update'),
+          true,
+        );
+        assert.deepStrictEqual(
+          hierarchical['_rulesCompiled']['admin:foo:remove'],
+          true,
+        );
+        assert.deepStrictEqual(
+          hierarchical['_rulesCompiled']['admin:foo:read'],
+          true,
+        );
+        assert.deepStrictEqual(
+          hierarchical['_rulesCompiled']['admin:foo:update'],
+          true,
+        );
+      });
+      void it('can:false', () => {
+        assert.deepStrictEqual(
+          hierarchical.can('admin', 'foo', 'create'),
+          false,
+        );
+        assert.strictEqual(
+          hierarchical['_rulesCompiled']['admin:foo:create'],
+          undefined,
+        );
+      });
+      void it('can:nowhen:true', () => {
+        assert.deepStrictEqual(
+          hierarchical.can('superadmin', 'foo', 'create'),
+          true,
+        );
+        assert.deepStrictEqual(
+          hierarchical.can('superadmin', 'foo', 'remove'),
+          true,
+        );
+        assert.deepStrictEqual(
+          hierarchical.can('superadmin', 'foo', 'update'),
+          true,
+        );
+        assert.deepStrictEqual(
+          hierarchical.can('superadmin', 'foo', 'read'),
+          true,
+        );
+        assert.notStrictEqual(
+          hierarchical['_rulesCompiled']['superadmin:foo:create'],
+          undefined,
+        );
+        assert.notStrictEqual(
+          hierarchical['_rulesCompiled']['superadmin:foo:remove'],
+          undefined,
+        );
+        assert.notStrictEqual(
+          hierarchical['_rulesCompiled']['superadmin:foo:update'],
+          undefined,
+        );
+        assert.notStrictEqual(
+          hierarchical['_rulesCompiled']['superadmin:foo:read'],
+          undefined,
+        );
+      });
+      void it('can:nowhen:false', () => {
+        assert.deepStrictEqual(
+          hierarchical.can('superadmin', 'foo', 'restricted'),
+          false,
+        );
+        assert.strictEqual(
+          hierarchical['_rulesCompiled']['superadmin:foo:restricted'],
+          undefined,
+        );
+      });
+      void it('can:when:true', async () => {
+        assert.deepStrictEqual(
+          await hierarchical.can('superadmin', 'foo', 'create', {
+            userId: 1,
+            ownerId: 1,
+          }),
+          true,
+        );
+        assert.notStrictEqual(
+          hierarchical['_rulesCompiled']['superadmin:foo:create'],
+          undefined,
+        );
+      });
+      void it('can:when:false', async () => {
+        assert.deepStrictEqual(
+          await hierarchical.can('superadmin', 'foo', 'create', {
+            userId: 1,
+            ownerId: 2,
+          }),
+          false,
+        );
+        assert.notStrictEqual(
+          hierarchical['_rulesCompiled']['superadmin:foo:create'],
+          undefined,
+        );
       });
     });
   });
 
-  describe('add', () => {
-    test('basic:can:true', () => {
+  void describe('add', () => {
+    void it('basic:can:true', () => {
       const rbac = new RBAC();
       rbac.add('guest', 'foo', 'read');
-      expect(rbac.can('guest', 'foo', 'read')).toEqual(true);
-      expect(rbac['_rulesCompiled']['guest:foo:read']).toEqual(true);
+      assert.deepStrictEqual(rbac.can('guest', 'foo', 'read'), true);
+      assert.deepStrictEqual(rbac['_rulesCompiled']['guest:foo:read'], true);
     });
-    test('wildcard:can:true', () => {
+    void it('wildcard:can:true', () => {
       const rbac = new RBAC();
       rbac.add('guest', 'foo', '*');
-      expect(rbac.can('guest', 'foo', 'read')).toEqual(true);
-      expect(rbac['_rulesCompiled']['guest:foo:read']).toEqual(true);
+      assert.deepStrictEqual(rbac.can('guest', 'foo', 'read'), true);
+      assert.deepStrictEqual(rbac['_rulesCompiled']['guest:foo:read'], true);
     });
-    test('wildcard:can:true', () => {
+    void it('wildcard:can:true', () => {
       const rbac = new RBAC();
       rbac.add('guest', '*', 'read');
-      expect(rbac.can('guest', 'foo', 'read')).toEqual(true);
-      expect(rbac.can('guest', 'bar', 'read')).toEqual(true);
-      expect(rbac['_rulesCompiled']['guest:foo:read']).toEqual(true);
-      expect(rbac['_rulesCompiled']['guest:bar:read']).toEqual(true);
+      assert.deepStrictEqual(rbac.can('guest', 'foo', 'read'), true);
+      assert.deepStrictEqual(rbac.can('guest', 'bar', 'read'), true);
+      assert.deepStrictEqual(rbac['_rulesCompiled']['guest:foo:read'], true);
+      assert.deepStrictEqual(rbac['_rulesCompiled']['guest:bar:read'], true);
     });
-    test('hierarchical:can:true', () => {
+    void it('hierarchical:can:true', () => {
       const rbac = new RBAC({
         roles: {
           guest: {
@@ -329,22 +450,27 @@ describe('rbac', () => {
         return ctx.a === ctx.b;
       });
 
-      expect(rbac.can('guest', 'foo', 'remove')).toEqual(true);
-      expect(rbac['_rulesCompiled']['guest:foo:remove']).toEqual(true);
-      expect(rbac.can('user', 'foo', 'remove')).toEqual(true);
-      expect(rbac['_rulesCompiled']['user:foo:remove']).toEqual(true);
-      expect(rbac.can('admin', 'foo', 'create')).toEqual(true);
-      expect(rbac['_rulesCompiled']['admin:foo:create']).toBeDefined();
-      void expect(rbac.can('admin', 'foo', 'create', { a: 1, b: 1 })).toEqual(
-        true
+      assert.deepStrictEqual(rbac.can('guest', 'foo', 'remove'), true);
+      assert.deepStrictEqual(rbac['_rulesCompiled']['guest:foo:remove'], true);
+      assert.deepStrictEqual(rbac.can('user', 'foo', 'remove'), true);
+      assert.deepStrictEqual(rbac['_rulesCompiled']['user:foo:remove'], true);
+      assert.deepStrictEqual(rbac.can('admin', 'foo', 'create'), true);
+      assert.notStrictEqual(
+        rbac['_rulesCompiled']['admin:foo:create'],
+        undefined,
       );
-      void expect(rbac.can('admin', 'foo', 'create', { a: 1, b: 2 })).toEqual(
-        false
+      assert.deepStrictEqual(
+        rbac.can('admin', 'foo', 'create', { a: 1, b: 1 }),
+        true,
+      );
+      assert.deepStrictEqual(
+        rbac.can('admin', 'foo', 'create', { a: 1, b: 2 }),
+        false,
       );
     });
   });
-  describe('remove', () => {
-    test('basic:can:false', () => {
+  void describe('remove', () => {
+    void it('basic:can:false', () => {
       const rbac = new RBAC({
         roles: {
           guest: {
@@ -352,13 +478,13 @@ describe('rbac', () => {
           },
         },
       });
-      expect(rbac.can('guest', 'foo', 'read')).toEqual(true);
-      expect(rbac['_rulesCompiled']['guest:foo:read']).toEqual(true);
+      assert.deepStrictEqual(rbac.can('guest', 'foo', 'read'), true);
+      assert.deepStrictEqual(rbac['_rulesCompiled']['guest:foo:read'], true);
       rbac.remove('guest', 'foo', 'read');
-      expect(rbac.can('guest', 'foo', 'read')).toEqual(false);
-      expect(rbac['_rulesCompiled']['guest:foo:read']).toBeUndefined();
+      assert.deepStrictEqual(rbac.can('guest', 'foo', 'read'), false);
+      assert.strictEqual(rbac['_rulesCompiled']['guest:foo:read'], undefined);
     });
-    test('wildcard:can:false', () => {
+    void it('wildcard:can:false', () => {
       const rbac = new RBAC({
         roles: {
           guest: {
@@ -366,13 +492,13 @@ describe('rbac', () => {
           },
         },
       });
-      expect(rbac.can('guest', 'foo', 'read')).toEqual(true);
-      expect(rbac['_rulesCompiled']['guest:foo:read']).toEqual(true);
+      assert.deepStrictEqual(rbac.can('guest', 'foo', 'read'), true);
+      assert.deepStrictEqual(rbac['_rulesCompiled']['guest:foo:read'], true);
       rbac.remove('guest', 'foo');
-      expect(rbac.can('guest', 'foo', 'read')).toEqual(false);
-      expect(rbac['_rulesCompiled']['guest:foo:read']).toBeUndefined();
+      assert.deepStrictEqual(rbac.can('guest', 'foo', 'read'), false);
+      assert.strictEqual(rbac['_rulesCompiled']['guest:foo:read'], undefined);
     });
-    test('wldcard:can:false', () => {
+    void it('wldcard:can:false', () => {
       const rbac = new RBAC({
         roles: {
           guest: {
@@ -380,13 +506,13 @@ describe('rbac', () => {
           },
         },
       });
-      expect(rbac.can('guest', 'foo', 'read')).toEqual(true);
-      expect(rbac['_rulesCompiled']['guest:foo:read']).toEqual(true);
+      assert.deepStrictEqual(rbac.can('guest', 'foo', 'read'), true);
+      assert.deepStrictEqual(rbac['_rulesCompiled']['guest:foo:read'], true);
       rbac.remove('guest');
-      expect(rbac.can('guest', 'foo', 'read')).toEqual(false);
-      expect(rbac['_rulesCompiled']['guest:foo:read']).toBeUndefined();
+      assert.deepStrictEqual(rbac.can('guest', 'foo', 'read'), false);
+      assert.strictEqual(rbac['_rulesCompiled']['guest:foo:read'], undefined);
     });
-    test('wldcard:can:false', () => {
+    void it('wldcard:can:false', () => {
       const rbac = new RBAC({
         roles: {
           guest: {
@@ -394,13 +520,13 @@ describe('rbac', () => {
           },
         },
       });
-      expect(rbac.can('guest', 'foo', 'read')).toEqual(true);
-      expect(rbac['_rulesCompiled']['guest:foo:read']).toEqual(true);
+      assert.deepStrictEqual(rbac.can('guest', 'foo', 'read'), true);
+      assert.deepStrictEqual(rbac['_rulesCompiled']['guest:foo:read'], true);
       rbac.remove('guest', '*', 'read');
-      expect(rbac.can('guest', 'foo', 'read')).toEqual(false);
-      expect(rbac['_rulesCompiled']['guest:foo:read']).toBeUndefined();
+      assert.deepStrictEqual(rbac.can('guest', 'foo', 'read'), false);
+      assert.strictEqual(rbac['_rulesCompiled']['guest:foo:read'], undefined);
     });
-    test('wldcard:can:false', () => {
+    void it('wldcard:can:false', () => {
       const rbac = new RBAC({
         roles: {
           guest: {
@@ -408,13 +534,13 @@ describe('rbac', () => {
           },
         },
       });
-      expect(rbac.can('guest', 'foo', 'read')).toEqual(true);
-      expect(rbac['_rulesCompiled']['guest:foo:read']).toEqual(true);
+      assert.deepStrictEqual(rbac.can('guest', 'foo', 'read'), true);
+      assert.deepStrictEqual(rbac['_rulesCompiled']['guest:foo:read'], true);
       rbac.remove('guest', '*', 'read');
-      expect(rbac.can('guest', 'foo', 'read')).toEqual(false);
-      expect(rbac['_rulesCompiled']['guest:foo:read']).toBeUndefined();
+      assert.deepStrictEqual(rbac.can('guest', 'foo', 'read'), false);
+      assert.strictEqual(rbac['_rulesCompiled']['guest:foo:read'], undefined);
     });
-    test('hierarchical:can:false', () => {
+    void it('hierarchical:can:false', () => {
       const rbac = new RBAC({
         roles: {
           guest: {
@@ -426,11 +552,11 @@ describe('rbac', () => {
           },
         },
       });
-      expect(rbac.can('user', 'foo', 'read')).toEqual(true);
-      expect(rbac['_rulesCompiled']['user:foo:read']).toEqual(true);
+      assert.deepStrictEqual(rbac.can('user', 'foo', 'read'), true);
+      assert.deepStrictEqual(rbac['_rulesCompiled']['user:foo:read'], true);
       rbac.remove('guest', 'foo', 'read');
-      expect(rbac.can('user', 'foo', 'read')).toEqual(false);
-      expect(rbac['_rulesCompiled']['user:foo:read']).toBeUndefined();
+      assert.deepStrictEqual(rbac.can('user', 'foo', 'read'), false);
+      assert.strictEqual(rbac['_rulesCompiled']['user:foo:read'], undefined);
     });
   });
 });
