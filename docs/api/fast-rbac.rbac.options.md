@@ -9,7 +9,7 @@ RBAC options.
 **Signature:**
 
 ```typescript
-interface Options 
+interface Options
 ```
 
 ## Properties
@@ -74,4 +74,3 @@ _(Optional)_ List of roles and their permissions.
 
 </td></tr>
 </tbody></table>
-

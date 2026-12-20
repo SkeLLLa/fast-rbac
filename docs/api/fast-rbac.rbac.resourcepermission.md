@@ -9,7 +9,7 @@ Resoure permission.
 **Signature:**
 
 ```typescript
-interface ResourcePermission 
+interface ResourcePermission
 ```
 
 ## Properties
@@ -93,4 +93,3 @@ _(Optional)_ Dynamic condition check function.
 
 </td></tr>
 </tbody></table>
-

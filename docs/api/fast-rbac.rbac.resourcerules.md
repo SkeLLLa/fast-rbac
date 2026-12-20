@@ -9,5 +9,5 @@ Resource operations list.
 **Signature:**
 
 ```typescript
-interface ResourceRules 
+interface ResourceRules
 ```

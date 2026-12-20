@@ -85,4 +85,3 @@ _(Optional)_ operation on resource
 boolean
 
 true if role has access to resources
-

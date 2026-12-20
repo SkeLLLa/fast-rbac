@@ -15,4 +15,3 @@ operation?: string | undefined;
 ## Example
 
 "read"
-

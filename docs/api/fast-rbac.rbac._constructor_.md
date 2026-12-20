@@ -51,4 +51,3 @@ _(Optional)_ RBAC options
 ## Exceptions
 
 Error if role inheritance is cyclic (e.g. a role inherits itself)
-

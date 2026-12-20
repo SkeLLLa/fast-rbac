@@ -19,4 +19,3 @@ name: string;
 ## Example 2
 
 "foo:read"
-

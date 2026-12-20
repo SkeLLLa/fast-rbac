@@ -58,7 +58,7 @@
     "benchmark": "pnpm run build:lib && pnpm --dir benchmark install --ignore-workspace && node benchmark/index.js",
     "build": "pnpm run build:lib && pnpm run build:docs",
     "build:clean": "rm -rf dist temp",
-    "build:docs": "api-extractor run -l && api-documenter markdown -i ./temp -o ./docs/api",
+    "build:docs": "api-extractor run -l && api-documenter markdown -i ./temp -o ./docs/api && node scripts/normalize-docs.js docs/api etc",
     "build:format": "oxfmt",
     "build:lib": "tsdown",
     "lint": "pnpm run lint:codestyle && pnpm run lint:packages",

@@ -9,7 +9,7 @@ List of RBAC rules and inherited roles.
 **Signature:**
 
 ```typescript
-interface RulesObject 
+interface RulesObject
 ```
 
 ## Properties
@@ -74,4 +74,3 @@ _(Optional)_ Optionally extend permissions from other roles.
 
 </td></tr>
 </tbody></table>
-

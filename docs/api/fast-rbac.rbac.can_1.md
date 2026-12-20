@@ -101,4 +101,3 @@ context passed to when function, set it to null
 Promise&lt;boolean&gt;
 
 true if role has access to resources.
-

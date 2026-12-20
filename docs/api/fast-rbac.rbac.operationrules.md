@@ -9,5 +9,5 @@ Operation permission list.
 **Signature:**
 
 ```typescript
-interface OperationRules 
+interface OperationRules
 ```

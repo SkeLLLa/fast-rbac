@@ -9,5 +9,5 @@ Role's resources list.
 **Signature:**
 
 ```typescript
-interface RoleRules 
+interface RoleRules
 ```

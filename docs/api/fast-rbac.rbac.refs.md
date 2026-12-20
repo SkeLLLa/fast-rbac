@@ -9,5 +9,5 @@ Interherence references.
 **Signature:**
 
 ```typescript
-interface Refs 
+interface Refs
 ```

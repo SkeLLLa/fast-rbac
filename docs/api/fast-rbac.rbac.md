@@ -7,7 +7,7 @@
 **Signature:**
 
 ```typescript
-export declare namespace RBAC 
+export declare namespace RBAC
 ```
 
 ## Interfaces
@@ -127,4 +127,3 @@ Dynamic condition check function.
 
 </td></tr>
 </tbody></table>
-
