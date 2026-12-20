@@ -47,13 +47,7 @@
     {
       "files": ["src/**/*.ts"],
       "rules": {
-        "eslint/no-underscore-dangle": "off",
-        "typescript/no-explicit-any": "off",
-        "typescript/explicit-function-return-type": "off",
-        "typescript/no-wrapper-object-types": "off",
-        "typescript/no-misused-spread": "off",
-        "typescript/no-unnecessary-type-parameters": "off",
-        "unicorn/consistent-function-scoping": "off"
+        "eslint/no-underscore-dangle": "off"
       }
     },
     {

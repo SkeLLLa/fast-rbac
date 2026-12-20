@@ -16,7 +16,7 @@ function createDict<T>(): Dict<T> {
  * @private
  */
 function hasOwn(object: object, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(object, key) as boolean;
+  return Object.prototype.hasOwnProperty.call(object, key);
 }
 
 /**
@@ -59,9 +59,14 @@ export class RBAC {
       typeof permission === 'object' &&
       typeof permission.name === 'string'
     ) {
-      const [resource, operation] = permission.operation
-        ? [permission.name, permission.operation]
-        : permission.name.split(SEPARATOR);
+      let resource = permission.name;
+      let operation: string | undefined = permission.operation;
+      if (!operation) {
+        const parts: Array<string | undefined> =
+          permission.name.split(SEPARATOR);
+        resource = parts[0] as string;
+        operation = parts[1];
+      }
       this._setRule(
         role,
         resource,
@@ -301,18 +306,20 @@ export class RBAC {
    * @param context context passed to when function, set it to null
    * @returns true if role has access to resources.
    */
-  public can<TContext = any>(
+  // Kept generic so explicit type arguments (`can<Ctx>(...)`) still compile.
+  // oxlint-disable-next-line typescript/no-unnecessary-type-parameters
+  public can<TContext = unknown>(
     role: string,
     resource: string,
     operation: string,
     context: TContext,
   ): Promise<boolean>;
 
-  public can<TContext = any>(
+  public can(
     role: string,
     resource: string,
     operation: string,
-    context?: TContext,
+    context?: unknown,
   ): boolean | Promise<boolean> {
     let check: unknown = false;
     const checkWhen = typeof context !== 'undefined';
@@ -350,6 +357,9 @@ export namespace RBAC {
   /**
    * Dynamic condition check function.
    */
+  // `any`, not `unknown`: a `when` typed for a specific context, e.g.
+  // `(ctx: { userId: string }) => boolean`, must stay assignable to `WhenFn`.
+  // oxlint-disable-next-line typescript/no-explicit-any
   export type WhenFn<TContext = any> = (
     context: TContext,
   ) => boolean | Promise<boolean>;
@@ -411,12 +421,12 @@ export namespace RBAC {
      * Operation name.
      * @example "read"
      */
-    operation?: string;
+    operation?: string | undefined;
     /**
      * Dynamic condition check function.
      * @see {@link RBAC.WhenFn}
      */
-    when?: WhenFn;
+    when?: WhenFn | undefined;
   }
   /**
    * List of RBAC rules and inherited roles.
@@ -440,7 +450,7 @@ export namespace RBAC {
     /**
      * Optionally extend permissions from other roles.
      */
-    inherits?: Array<string>;
+    inherits?: Array<string> | undefined;
   }
   /**
    * RBAC options.
@@ -451,17 +461,19 @@ export namespace RBAC {
      * @type Object<string, {@link RBAC.RulesObject}>
      * @see {@link RBAC.RulesObject}
      */
-    roles?: {
-      /**
-       * Role and it's permissions.
-       */
-      [roleName: string]: RBAC.RulesObject;
-    };
+    roles?:
+      | {
+          /**
+           * Role and it's permissions.
+           */
+          [roleName: string]: RBAC.RulesObject;
+        }
+      | undefined;
     /**
      * If true makes wildcard matches faster.
      * @default true
      */
-    memoize?: boolean;
+    memoize?: boolean | undefined;
   }
 }
 
