@@ -93,8 +93,8 @@ For more details refer to [benchmark doc](benchmark/BENCHMARK.md).
 
 Roles can be declared in any order: a role may inherit from roles defined after it.
 Inheritance is resolved by role name, so rules added to or removed from a parent later with `add`/`remove` apply to roles inheriting from it.
-An unknown parent role grants nothing. Self or cyclic inheritance doesn't throw, but is ignored:
-roles of one cycle don't inherit from each other (they still inherit from roles outside the cycle).
+An unknown parent role grants nothing.
+Cyclic inheritance (including a role inheriting itself) is rejected: the constructor throws an `Error` naming the roles in the cycle.
 
 When the same `resource:operation` comes from several places, own rules of a role win over inherited ones,
 and later parents in `inherits` win over earlier ones (each parent brings its own parents first).

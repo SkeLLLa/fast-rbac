@@ -94,20 +94,18 @@ export class RBAC {
    * Inherited (not own) rules of every role that has `inherits`, each
    * computed once. For each parent, in `inherits` order, the parent's
    * inherited rules are merged and then its own rules, so later parents win.
-   * Inheritance between roles of one cycle (including self references) is
-   * ignored: those roles still get rules from roles outside the cycle.
+   * Throws if inheritance is cyclic (including a role inheriting itself),
+   * since no merge order for such roles keeps every declared rule.
    */
   private _inheritedRules(): Dict<RBAC.ResourceRules> {
     // Tarjan's strongly connected components, iterative. Components come
     // out parents first, so each role's parents are resolved before it.
     const index = createDict<number>();
     const low = createDict<number>();
-    const component = createDict<number>();
     const onStack = createDict<boolean>();
     const stack: Array<string> = [];
     const order: Array<string> = [];
     let counter = 0;
-    let components = 0;
     const open = (role: string): void => {
       index[role] = low[role] = counter++;
       stack.push(role);
@@ -140,14 +138,21 @@ export class RBAC {
           low[child] = Math.min(low[child], low[frame.role]);
         }
         if (low[frame.role] === index[frame.role]) {
+          const members: Array<string> = [];
           let member: string;
           do {
             member = stack.pop() as string;
             onStack[member] = false;
-            component[member] = components;
-            order.push(member);
+            members.unshift(member);
           } while (member !== frame.role);
-          components++;
+          if (members.length > 1 || parents.indexOf(frame.role) !== -1) {
+            throw new Error(
+              `Cyclic role inheritance between roles: ${members
+                .map((role) => JSON.stringify(role))
+                .join(', ')}`
+            );
+          }
+          order.push(frame.role);
         }
       }
     }
@@ -156,10 +161,8 @@ export class RBAC {
     for (const role of order) {
       const rules = createDict<RBAC.OperationRules>();
       for (const parent of this._inherits[role] || []) {
-        if (component[parent] !== component[role]) {
-          RBAC._merge(rules, inherited[parent]);
-          RBAC._merge(rules, this._rules[parent]);
-        }
+        RBAC._merge(rules, inherited[parent]);
+        RBAC._merge(rules, this._rules[parent]);
       }
       inherited[role] = rules;
     }
@@ -192,6 +195,7 @@ export class RBAC {
   /**
    * RBAC constructor
    * @param options RBAC options
+   * @throws Error if role inheritance is cyclic (e.g. a role inherits itself)
    */
   constructor(options: RBAC.Options = {}) {
     const { roles = {}, memoize = true } = options || {};
