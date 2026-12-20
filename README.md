@@ -91,10 +91,15 @@ For more details refer to [benchmark doc](benchmark/BENCHMARK.md).
 ## Usage
 
 Roles can be declared in any order: a role may inherit from roles defined after it.
-Inheritance is resolved by role name, so rules added to a parent later with `add` are inherited too.
+Inheritance is resolved by role name, so rules added to or removed from a parent later with `add`/`remove` apply to roles inheriting from it.
 An unknown parent role grants nothing, and self or cyclic inheritance doesn't throw:
 each role gets the rules of every role it can reach through `inherits`.
-Own rules of a role take precedence over inherited ones.
+
+When the same `resource:operation` comes from several places, own rules of a role win over inherited ones,
+and later parents in `inherits` win over earlier ones (each parent brings its own parents first).
+Like with any object keys, integer-like role names in `inherits` (e.g. `'2'`) are ordered first, ascending, and duplicates are ignored.
+
+Role, resource and operation names must not contain `:` (it's used as a separator internally).
 
 `can` method returns `boolean` if 3 arguments are passed to it.
 It could return `Promise` if rule has `when` function and `context` is passed.
@@ -141,10 +146,11 @@ a.remove('someone', 'something', 'read');
 console.log(a.can('someone', 'something', 'read')); // false
 ```
 
-`remove(role, resource = '*', operation = '*')` removes the role's own rules.
-`remove(role)` removes all of them together with the role's `inherits`,
-so the role and every role inheriting from it lose those permissions.
-Inherited rules are not affected by removing a single rule of an inheriting role.
+`remove(role, resource = '*', operation = '*')` removes the role's own rules,
+so roles inheriting from it lose them too. Rules the role itself inherits are kept.
+
+Wildcard matches are cached per `role:resource:operation` (`memoize: true` by default) until the next `add` or `remove`.
+If `resource` or `operation` passed to `can` come from untrusted input, consider `memoize: false`, so the cache can't grow without bounds.
 
 <sub>[Back to top](#toc)</sub>
 
