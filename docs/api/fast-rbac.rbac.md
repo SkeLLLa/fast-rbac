@@ -4,6 +4,8 @@
 
 ## RBAC namespace
 
+Types used by [RBAC](./fast-rbac.rbac.md)<!-- -->.
+
 **Signature:**
 
 ```typescript

@@ -14,4 +14,15 @@ can: Array<string | ResourcePermission>;
 
 ## Example
 
-can: \["foo:create", "bar:\*", "\*:read"\] can: \["\*"\] can: \[{  name: "baz",  operation: "create",  when: (ctx) =<!-- -->&gt; {  return ctx.user.id === ctx.obj.creatorId  } }<!-- -->\]
+
+```ts
+can: ["foo:create", "bar:*", "*:read"]
+can: ["*"]
+can: [{
+  name: "baz",
+  operation: "create",
+  when: (ctx) => {
+    return ctx.user.id === ctx.obj.creatorId
+  }
+}]
+```

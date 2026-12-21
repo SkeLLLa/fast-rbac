@@ -23,10 +23,6 @@
     },
     {
       "syntaxKind": "block",
-      "tagName": "@type"
-    },
-    {
-      "syntaxKind": "block",
       "tagName": "@version"
     }
   ]

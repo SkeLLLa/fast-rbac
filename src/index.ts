@@ -52,7 +52,8 @@ function hasOwn(object: object, key: string): boolean {
 }
 
 /**
- * RBAC classref
+ * Role-based access control with wildcards, inheritance and dynamic `when` checks.
+ * @public
  */
 export class RBAC {
   /**
@@ -239,7 +240,7 @@ export class RBAC {
 
   /**
    * RBAC constructor
-   * @param options RBAC options
+   * @param options - RBAC options
    * @throws Error if role inheritance is cyclic (e.g. a role inherits itself)
    */
   constructor(options: RBAC.Options = {}) {
@@ -273,10 +274,10 @@ export class RBAC {
    * Adds new role to rules.
    * @public
    * @version 1.1.X
-   * @param role user role
-   * @param resource resource to access
-   * @param operation allowed operation
-   * @param when function for additional checks
+   * @param role - user role
+   * @param resource - resource to access
+   * @param operation - allowed operation
+   * @param when - function for additional checks
    */
   public add(
     role: string,
@@ -299,9 +300,9 @@ export class RBAC {
    * them too, while rules the role itself inherits stay.
    * @public
    * @version 1.1.X
-   * @param role user role
-   * @param resource resource to access
-   * @param operation operation
+   * @param role - user role
+   * @param resource - resource to access
+   * @param operation - operation
    */
   public remove(role: string, resource = '*', operation = '*'): void {
     const resRule = this._rules[role];
@@ -329,9 +330,9 @@ export class RBAC {
    * Checks if user can perform operation without checking when condition.
    * @public
    * @version 1.X.X
-   * @param role user role
-   * @param resource resource to access
-   * @param operation operation on resource
+   * @param role - user role
+   * @param resource - resource to access
+   * @param operation - operation on resource
    * @returns true if role has access to resources
    */
   public can(role: string, resource: string, operation?: string): boolean;
@@ -340,10 +341,10 @@ export class RBAC {
    * Checks if user can perform operation with checking when condition if it's provided.
    * @public
    * @version 1.X.X
-   * @param role user role
-   * @param resource resource to access
-   * @param operation operation on resource
-   * @param context context passed to when function, set it to null
+   * @param role - user role
+   * @param resource - resource to access
+   * @param operation - operation on resource
+   * @param context - context passed to when function, set it to null
    * @returns true if role has access to resources.
    */
   // Kept generic so explicit type arguments (`can<Ctx>(...)`) still compile.
@@ -393,6 +394,10 @@ export class RBAC {
   }
 }
 
+/**
+ * Types used by {@link (RBAC:class)}.
+ * @public
+ */
 export namespace RBAC {
   /**
    * Dynamic condition check function.
@@ -405,7 +410,7 @@ export namespace RBAC {
   ) => boolean | Promise<boolean>;
   /**
    * Interherence references.
-   * @see {@link RBAC.RoleRules}
+   * @see {@link (RBAC:namespace).RoleRules}
    */
   export interface Refs {
     /**
@@ -421,14 +426,13 @@ export namespace RBAC {
     /**
      * Operation permission.
      * @description `true` if allowed or `function` if need additional dynamic checks
-     * @see {@link RBAC.WhenFn}
+     * @see {@link (RBAC:namespace).WhenFn}
      */
     [operationName: string]: boolean | WhenFn;
   }
   /**
    * Resource operations list.
-   * @type Object<string, {@link RBAC.OperationRules}>
-   * @see {@link RBAC.OperationRules}
+   * @see {@link (RBAC:namespace).OperationRules}
    */
   export interface ResourceRules {
     /**
@@ -438,8 +442,7 @@ export namespace RBAC {
   }
   /**
    * Role's resources list.
-   * @type Object<string, {@link RBAC.ResourceRules}>
-   * @see {@link RBAC.ResourceRules}
+   * @see {@link (RBAC:namespace).ResourceRules}
    */
   export interface RoleRules {
     /**
@@ -464,7 +467,7 @@ export namespace RBAC {
     operation?: string | undefined;
     /**
      * Dynamic condition check function.
-     * @see {@link RBAC.WhenFn}
+     * @see {@link (RBAC:namespace).WhenFn}
      */
     when?: WhenFn | undefined;
   }
@@ -475,6 +478,7 @@ export namespace RBAC {
     /**
      * List of resource and permissions.
      * @example
+     * ```ts
      * can: ["foo:create", "bar:*", "*:read"]
      * can: ["*"]
      * can: [{
@@ -484,7 +488,8 @@ export namespace RBAC {
      *     return ctx.user.id === ctx.obj.creatorId
      *   }
      * }]
-     * @see {@link RBAC.ResourcePermission}
+     * ```
+     * @see {@link (RBAC:namespace).ResourcePermission}
      */
     can: Array<string | ResourcePermission>;
     /**
@@ -498,8 +503,7 @@ export namespace RBAC {
   export interface Options {
     /**
      * List of roles and their permissions.
-     * @type Object<string, {@link RBAC.RulesObject}>
-     * @see {@link RBAC.RulesObject}
+     * @see {@link (RBAC:namespace).RulesObject}
      */
     roles?:
       | {

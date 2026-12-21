@@ -13,7 +13,7 @@ class RBAC {
     remove(role: string, resource?: string, operation?: string): void;
 }
 
-// @public (undocumented)
+// @public
 namespace RBAC {
     interface OperationRules {
         [operationName: string]: boolean | WhenFn;

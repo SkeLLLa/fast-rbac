@@ -24,7 +24,7 @@ Description
 
 </td><td>
 
-RBAC classref
+Role-based access control with wildcards, inheritance and dynamic `when` checks.
 
 
 </td></tr>
@@ -49,6 +49,8 @@ Description
 
 
 </td><td>
+
+Types used by [RBAC](./fast-rbac.rbac.md)<!-- -->.
 
 
 </td></tr>
