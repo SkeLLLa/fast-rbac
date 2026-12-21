@@ -1,58 +1,62 @@
-import { describe, test, expect } from '@jest/globals';
-import RBAC from '../src/index';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 
-describe('inheritance', () => {
-  describe('inherit-only role with wildcard', () => {
+import RBAC from '../src/index.js';
+
+const deny = (): boolean => false;
+
+void describe('inheritance', () => {
+  void describe('inherit-only role with wildcard', () => {
     const roles = {
       user: { can: ['cat:create', 'dog:*'] },
       pro: { can: ['cat:update'], inherits: ['user'] },
       editor: { can: [], inherits: ['pro'] },
     };
 
-    test('wildcard check through inherit-only role does not throw', () => {
+    void it('wildcard check through inherit-only role does not throw', () => {
       const rbac = new RBAC({ roles });
-      expect(rbac.can('editor', 'dog', 'read')).toEqual(true);
+      assert.deepStrictEqual(rbac.can('editor', 'dog', 'read'), true);
       // memoized result is served on the second call
-      expect(rbac['_rulesCompiled']['editor:dog:read']).toEqual(true);
-      expect(rbac.can('editor', 'dog', 'read')).toEqual(true);
+      assert.deepStrictEqual(rbac['_rulesCompiled']['editor:dog:read'], true);
+      assert.deepStrictEqual(rbac.can('editor', 'dog', 'read'), true);
     });
 
-    test('wildcard check without memoization', () => {
+    void it('wildcard check without memoization', () => {
       const rbac = new RBAC({ roles, memoize: false });
-      expect(rbac.can('editor', 'dog', 'read')).toEqual(true);
-      expect(rbac['_rulesCompiled']['editor:dog:read']).toBeUndefined();
+      assert.deepStrictEqual(rbac.can('editor', 'dog', 'read'), true);
+      assert.strictEqual(rbac['_rulesCompiled']['editor:dog:read'], undefined);
     });
 
-    test('controls', () => {
+    void it('controls', () => {
       const rbac = new RBAC({ roles });
-      expect(rbac.can('editor', 'cat', 'create')).toEqual(true);
-      expect(rbac.can('editor', 'cat', 'update')).toEqual(true);
-      expect(rbac.can('pro', 'dog', 'read')).toEqual(true);
-      expect(rbac.can('user', 'cat', 'delete')).toEqual(false);
-      expect(rbac.can('editor', 'cat', 'delete')).toEqual(false);
-      expect(rbac.can('editor', 'bird', 'read')).toEqual(false);
+      assert.deepStrictEqual(rbac.can('editor', 'cat', 'create'), true);
+      assert.deepStrictEqual(rbac.can('editor', 'cat', 'update'), true);
+      assert.deepStrictEqual(rbac.can('pro', 'dog', 'read'), true);
+      assert.deepStrictEqual(rbac.can('user', 'cat', 'delete'), false);
+      assert.deepStrictEqual(rbac.can('editor', 'cat', 'delete'), false);
+      assert.deepStrictEqual(rbac.can('editor', 'bird', 'read'), false);
     });
 
-    test('wildcard denial through inherit-only role is not memoized', () => {
+    void it('wildcard denial through inherit-only role is not memoized', () => {
       const rbac = new RBAC({ roles });
-      expect(rbac.can('editor', 'bird', 'read')).toEqual(false);
-      expect(rbac['_rulesCompiled']['editor:bird:read']).toBeUndefined();
+      assert.deepStrictEqual(rbac.can('editor', 'bird', 'read'), false);
+      assert.strictEqual(rbac['_rulesCompiled']['editor:bird:read'], undefined);
     });
 
-    test('inherit-only role without `can` at all', () => {
+    void it('inherit-only role without `can` at all', () => {
       const rbac = new RBAC({
         roles: {
           user: { can: ['dog:*'] },
           editor: { inherits: ['user'] } as unknown as RBAC.RulesObject,
         },
       });
-      expect(rbac.can('editor', 'dog', 'read')).toEqual(true);
-      expect(rbac.can('editor', 'cat', 'read')).toEqual(false);
+      assert.deepStrictEqual(rbac.can('editor', 'dog', 'read'), true);
+      assert.deepStrictEqual(rbac.can('editor', 'cat', 'read'), false);
     });
   });
 
-  describe('declaration order', () => {
-    test('README example order constructs and resolves parents', async () => {
+  void describe('declaration order', () => {
+    void it('README example order constructs and resolves parents', async () => {
       const rbac = new RBAC({
         roles: {
           user: {
@@ -72,26 +76,29 @@ describe('inheritance', () => {
           },
         },
       });
-      expect(rbac.can('user', 'dog', 'read')).toEqual(true);
-      expect(await rbac.can('anon', 'cat', 'read', { color: 'red' })).toEqual(
-        true
+      assert.deepStrictEqual(rbac.can('user', 'dog', 'read'), true);
+      assert.deepStrictEqual(
+        await rbac.can('anon', 'cat', 'read', { color: 'red' }),
+        true,
       );
-      expect(await rbac.can('anon', 'cat', 'read', { color: 'blue' })).toEqual(
-        false
+      assert.deepStrictEqual(
+        await rbac.can('anon', 'cat', 'read', { color: 'blue' }),
+        false,
       );
       // reader's own `*:read` overrides the conditional one from anon
-      expect(
-        await rbac.can('reader', 'cat', 'read', { color: 'blue' })
-      ).toEqual(true);
+      assert.deepStrictEqual(
+        await rbac.can('reader', 'cat', 'read', { color: 'blue' }),
+        true,
+      );
       // prouser gets parents defined after it
-      expect(rbac.can('prouser', 'bird', 'read')).toEqual(true);
-      expect(rbac.can('prouser', 'dog', 'delete')).toEqual(true);
-      expect(rbac.can('prouser', 'cat', 'update')).toEqual(true);
-      expect(rbac.can('prouser', 'cat', 'delete')).toEqual(false);
-      expect(rbac.can('admin', 'anything', 'delete')).toEqual(true);
+      assert.deepStrictEqual(rbac.can('prouser', 'bird', 'read'), true);
+      assert.deepStrictEqual(rbac.can('prouser', 'dog', 'delete'), true);
+      assert.deepStrictEqual(rbac.can('prouser', 'cat', 'update'), true);
+      assert.deepStrictEqual(rbac.can('prouser', 'cat', 'delete'), false);
+      assert.deepStrictEqual(rbac.can('admin', 'anything', 'delete'), true);
     });
 
-    test('result does not depend on declaration order', () => {
+    void it('result does not depend on declaration order', () => {
       const parent = { can: ['doc:read', 'img:*'] };
       const child = { can: ['doc:update'], inherits: ['parent'] };
       const grandchild = { can: [], inherits: ['child'] };
@@ -102,40 +109,42 @@ describe('inheritance', () => {
       ];
       for (const roles of orders) {
         const rbac = new RBAC({ roles });
-        expect(rbac.can('grandchild', 'doc', 'read')).toEqual(true);
-        expect(rbac.can('grandchild', 'doc', 'update')).toEqual(true);
-        expect(rbac.can('grandchild', 'img', 'delete')).toEqual(true);
-        expect(rbac.can('grandchild', 'doc', 'delete')).toEqual(false);
-        expect(rbac.can('parent', 'doc', 'update')).toEqual(false);
+        assert.deepStrictEqual(rbac.can('grandchild', 'doc', 'read'), true);
+        assert.deepStrictEqual(rbac.can('grandchild', 'doc', 'update'), true);
+        assert.deepStrictEqual(rbac.can('grandchild', 'img', 'delete'), true);
+        assert.deepStrictEqual(rbac.can('grandchild', 'doc', 'delete'), false);
+        assert.deepStrictEqual(rbac.can('parent', 'doc', 'update'), false);
       }
     });
 
-    test('own rules override inherited ones', async () => {
+    void it('own rules override inherited ones', async () => {
       const rbac = new RBAC({
         roles: {
           admin: { can: ['foo:read'], inherits: ['user'] },
           user: { can: [{ name: 'foo:read', when: () => false }] },
         },
       });
-      expect(await rbac.can('user', 'foo', 'read', {})).toEqual(false);
-      expect(await rbac.can('admin', 'foo', 'read', {})).toEqual(true);
+      assert.deepStrictEqual(await rbac.can('user', 'foo', 'read', {}), false);
+      assert.deepStrictEqual(await rbac.can('admin', 'foo', 'read', {}), true);
     });
   });
 
-  describe('malformed inheritance fails closed', () => {
-    test('cycle is rejected with the roles in it', () => {
+  void describe('malformed inheritance fails closed', () => {
+    void it('cycle is rejected with the roles in it', () => {
       const a = { can: ['x:read'], inherits: ['b', 'ext'] };
       const b = { can: ['y:read'], inherits: ['a'] };
       const ext = { can: ['e:read'] };
-      expect(() => new RBAC({ roles: { a, b, ext } })).toThrow(
-        new Error('Cyclic role inheritance between roles: "a", "b"')
+      assert.throws(
+        () => new RBAC({ roles: { a, b, ext } }),
+        new Error('Cyclic role inheritance between roles: "a", "b"'),
       );
-      expect(() => new RBAC({ roles: { ext, b, a } })).toThrow(
-        new Error('Cyclic role inheritance between roles: "b", "a"')
+      assert.throws(
+        () => new RBAC({ roles: { ext, b, a } }),
+        new Error('Cyclic role inheritance between roles: "b", "a"'),
       );
     });
 
-    test('longer cycle through inherit-only roles is rejected', () => {
+    void it('longer cycle through inherit-only roles is rejected', () => {
       const roles = {
         a: { can: ['x:*'], inherits: ['c'] },
         b: { can: [], inherits: ['a'] },
@@ -143,25 +152,27 @@ describe('inheritance', () => {
         top: { can: [], inherits: ['c'] },
       };
       // roles inheriting the cycle (top) are not listed
-      expect(() => new RBAC({ roles })).toThrow(
-        new Error('Cyclic role inheritance between roles: "a", "c", "b"')
+      assert.throws(
+        () => new RBAC({ roles }),
+        new Error('Cyclic role inheritance between roles: "a", "c", "b"'),
       );
     });
 
-    test('self inheritance is rejected', () => {
-      expect(
+    void it('self inheritance is rejected', () => {
+      assert.throws(
         () =>
           new RBAC({
             roles: {
               ok: { can: ['z:read'] },
               a: { can: ['x:read'], inherits: ['ok', 'a'] },
             },
-          })
-      ).toThrow(new Error('Cyclic role inheritance between roles: "a"'));
+          }),
+        new Error('Cyclic role inheritance between roles: "a"'),
+      );
     });
 
-    test('cycle check does not reject diamonds', () => {
-      expect(
+    void it('cycle check does not reject diamonds', () => {
+      assert.doesNotThrow(
         () =>
           new RBAC({
             roles: {
@@ -170,59 +181,59 @@ describe('inheritance', () => {
               right: { can: [], inherits: ['base'] },
               child: { can: [], inherits: ['left', 'right', 'base'] },
             },
-          })
-      ).not.toThrow();
+          }),
+      );
     });
 
-    test('unknown parent contributes nothing', () => {
+    void it('unknown parent contributes nothing', () => {
       const rbac = new RBAC({
         roles: {
           a: { can: ['x:read'], inherits: ['ghost'] },
           b: { can: [], inherits: ['ghost'] },
         },
       });
-      expect(rbac.can('a', 'x', 'read')).toEqual(true);
-      expect(rbac.can('a', 'y', 'read')).toEqual(false);
-      expect(rbac.can('b', 'x', 'read')).toEqual(false);
+      assert.deepStrictEqual(rbac.can('a', 'x', 'read'), true);
+      assert.deepStrictEqual(rbac.can('a', 'y', 'read'), false);
+      assert.deepStrictEqual(rbac.can('b', 'x', 'read'), false);
     });
 
-    test('non-array `inherits` is ignored, not iterated per character', () => {
+    void it('non-array `inherits` is ignored, not iterated per character', () => {
       const rbac = new RBAC({
         roles: {
           a: { can: ['secret:read'] },
           u: { can: ['x:read'], inherits: 'admin' as unknown as string[] },
         },
       });
-      expect(rbac.can('u', 'secret', 'read')).toEqual(false);
-      expect(rbac.can('u', 'x', 'read')).toEqual(true);
+      assert.deepStrictEqual(rbac.can('u', 'secret', 'read'), false);
+      assert.deepStrictEqual(rbac.can('u', 'x', 'read'), true);
     });
 
-    test('empty `inherits` or only invalid entries', () => {
+    void it('empty `inherits` or only invalid entries', () => {
       const rbac = new RBAC({
         roles: {
           a: { can: ['x:read'], inherits: [] },
           b: { can: ['y:read'], inherits: [null] as unknown as string[] },
         },
       });
-      expect(rbac.can('a', 'x', 'read')).toEqual(true);
-      expect(rbac.can('b', 'y', 'read')).toEqual(true);
-      expect(rbac['_inherits']['a']).toBeUndefined();
-      expect(rbac['_inherits']['b']).toBeUndefined();
+      assert.deepStrictEqual(rbac.can('a', 'x', 'read'), true);
+      assert.deepStrictEqual(rbac.can('b', 'y', 'read'), true);
+      assert.strictEqual(rbac['_inherits']['a'], undefined);
+      assert.strictEqual(rbac['_inherits']['b'], undefined);
     });
 
-    test('non-string entries in `inherits` are ignored', () => {
+    void it('non-string entries in `inherits` are ignored', () => {
       const rbac = new RBAC({
         roles: {
           a: { can: ['x:read'] },
           u: { can: [], inherits: [null, 1, 'a'] as unknown as string[] },
         },
       });
-      expect(rbac.can('u', 'x', 'read')).toEqual(true);
+      assert.deepStrictEqual(rbac.can('u', 'x', 'read'), true);
     });
   });
 
-  describe('changes after construction', () => {
-    test('rules added to a parent are inherited', () => {
+  void describe('changes after construction', () => {
+    void it('rules added to a parent are inherited', () => {
       const rbac = new RBAC({
         roles: {
           user: { can: ['foo:read'] },
@@ -230,19 +241,19 @@ describe('inheritance', () => {
         },
       });
       rbac.add('user', 'bar', '*');
-      expect(rbac.can('editor', 'bar', 'delete')).toEqual(true);
+      assert.deepStrictEqual(rbac.can('editor', 'bar', 'delete'), true);
     });
 
-    test('rules added to a not yet defined parent are inherited', () => {
+    void it('rules added to a not yet defined parent are inherited', () => {
       const rbac = new RBAC({
         roles: { editor: { can: [], inherits: ['user'] } },
       });
-      expect(rbac.can('editor', 'foo', 'read')).toEqual(false);
+      assert.deepStrictEqual(rbac.can('editor', 'foo', 'read'), false);
       rbac.add('user', 'foo', 'read');
-      expect(rbac.can('editor', 'foo', 'read')).toEqual(true);
+      assert.deepStrictEqual(rbac.can('editor', 'foo', 'read'), true);
     });
 
-    test('rules added to an inherit-only role', () => {
+    void it('rules added to an inherit-only role', () => {
       const rbac = new RBAC({
         roles: {
           user: { can: ['foo:read'] },
@@ -250,12 +261,12 @@ describe('inheritance', () => {
         },
       });
       rbac.add('editor', 'bar', '*');
-      expect(rbac.can('editor', 'bar', 'write')).toEqual(true);
-      expect(rbac.can('editor', 'foo', 'read')).toEqual(true);
-      expect(rbac.can('user', 'bar', 'write')).toEqual(false);
+      assert.deepStrictEqual(rbac.can('editor', 'bar', 'write'), true);
+      assert.deepStrictEqual(rbac.can('editor', 'foo', 'read'), true);
+      assert.deepStrictEqual(rbac.can('user', 'bar', 'write'), false);
     });
 
-    test('removing a parent revokes inherited rules', () => {
+    void it('removing a parent revokes inherited rules', () => {
       const rbac = new RBAC({
         roles: {
           guest: { can: ['foo:read'] },
@@ -263,15 +274,15 @@ describe('inheritance', () => {
           editor: { can: [], inherits: ['user'] },
         },
       });
-      expect(rbac.can('editor', 'foo', 'read')).toEqual(true);
+      assert.deepStrictEqual(rbac.can('editor', 'foo', 'read'), true);
       rbac.remove('guest');
-      expect(rbac.can('guest', 'foo', 'read')).toEqual(false);
-      expect(rbac.can('user', 'foo', 'read')).toEqual(false);
-      expect(rbac.can('editor', 'foo', 'read')).toEqual(false);
-      expect(rbac.can('editor', 'bar', 'read')).toEqual(true);
+      assert.deepStrictEqual(rbac.can('guest', 'foo', 'read'), false);
+      assert.deepStrictEqual(rbac.can('user', 'foo', 'read'), false);
+      assert.deepStrictEqual(rbac.can('editor', 'foo', 'read'), false);
+      assert.deepStrictEqual(rbac.can('editor', 'bar', 'read'), true);
     });
 
-    test('removing a role keeps the rules it inherits', () => {
+    void it('removing a role keeps the rules it inherits', () => {
       const rbac = new RBAC({
         roles: {
           guest: { can: ['foo:read'] },
@@ -280,14 +291,14 @@ describe('inheritance', () => {
         },
       });
       rbac.remove('user');
-      expect(rbac.can('user', 'foo', 'read')).toEqual(true);
-      expect(rbac.can('user', 'bar', 'read')).toEqual(false);
+      assert.deepStrictEqual(rbac.can('user', 'foo', 'read'), true);
+      assert.deepStrictEqual(rbac.can('user', 'bar', 'read'), false);
       rbac.remove('editor');
-      expect(rbac.can('editor', 'foo', 'read')).toEqual(true);
-      expect(rbac.can('guest', 'foo', 'read')).toEqual(true);
+      assert.deepStrictEqual(rbac.can('editor', 'foo', 'read'), true);
+      assert.deepStrictEqual(rbac.can('guest', 'foo', 'read'), true);
     });
 
-    test('rules re-added to a removed parent are inherited', () => {
+    void it('rules re-added to a removed parent are inherited', () => {
       const rbac = new RBAC({
         roles: {
           guest: { can: ['foo:read'] },
@@ -296,11 +307,11 @@ describe('inheritance', () => {
       });
       rbac.remove('guest');
       rbac.add('guest', 'baz', 'read');
-      expect(rbac.can('user', 'foo', 'read')).toEqual(false);
-      expect(rbac.can('user', 'baz', 'read')).toEqual(true);
+      assert.deepStrictEqual(rbac.can('user', 'foo', 'read'), false);
+      assert.deepStrictEqual(rbac.can('user', 'baz', 'read'), true);
     });
 
-    test('memoized inherited wildcard is dropped when the parent loses it', () => {
+    void it('memoized inherited wildcard is dropped when the parent loses it', () => {
       const rbac = new RBAC({
         roles: {
           guest: { can: ['*:read'] },
@@ -308,27 +319,25 @@ describe('inheritance', () => {
           editor: { can: [], inherits: ['user'] },
         },
       });
-      expect(rbac.can('user', 'foo', 'read')).toEqual(true);
-      expect(rbac.can('editor', 'foo', 'read')).toEqual(true);
+      assert.deepStrictEqual(rbac.can('user', 'foo', 'read'), true);
+      assert.deepStrictEqual(rbac.can('editor', 'foo', 'read'), true);
       rbac.remove('guest', '*', 'read');
-      expect(rbac.can('user', 'foo', 'read')).toEqual(false);
-      expect(rbac.can('editor', 'foo', 'read')).toEqual(false);
-      expect(rbac.can('user', 'bar', 'update')).toEqual(true);
+      assert.deepStrictEqual(rbac.can('user', 'foo', 'read'), false);
+      assert.deepStrictEqual(rbac.can('editor', 'foo', 'read'), false);
+      assert.deepStrictEqual(rbac.can('user', 'bar', 'update'), true);
     });
 
-    test('memoized wildcard is dropped when the role loses it', () => {
+    void it('memoized wildcard is dropped when the role loses it', () => {
       const rbac = new RBAC({ roles: { user: { can: ['foo:*', 'bar:*'] } } });
-      expect(rbac.can('user', 'foo', 'read')).toEqual(true);
+      assert.deepStrictEqual(rbac.can('user', 'foo', 'read'), true);
       rbac.remove('user', 'foo');
-      expect(rbac.can('user', 'foo', 'read')).toEqual(false);
-      expect(rbac.can('user', 'bar', 'read')).toEqual(true);
+      assert.deepStrictEqual(rbac.can('user', 'foo', 'read'), false);
+      assert.deepStrictEqual(rbac.can('user', 'bar', 'read'), true);
     });
   });
 
-  describe('precedence (same as 2.0.1)', () => {
-    const deny = (): boolean => false;
-
-    test('shared ancestor is merged once per path', async () => {
+  void describe('precedence (same as 2.0.1)', () => {
+    void it('shared ancestor is merged once per path', async () => {
       const rbac = new RBAC({
         roles: {
           base: { can: [{ name: 'doc:read', when: deny }] },
@@ -339,13 +348,16 @@ describe('inheritance', () => {
         },
       });
       // base is merged again after left (through right), so its rule wins
-      expect(await rbac.can('child', 'doc', 'read', {})).toEqual(false);
-      expect(await rbac.can('flipped', 'doc', 'read', {})).toEqual(true);
-      expect(await rbac.can('left', 'doc', 'read', {})).toEqual(true);
-      expect(await rbac.can('right', 'doc', 'read', {})).toEqual(false);
+      assert.deepStrictEqual(await rbac.can('child', 'doc', 'read', {}), false);
+      assert.deepStrictEqual(
+        await rbac.can('flipped', 'doc', 'read', {}),
+        true,
+      );
+      assert.deepStrictEqual(await rbac.can('left', 'doc', 'read', {}), true);
+      assert.deepStrictEqual(await rbac.can('right', 'doc', 'read', {}), false);
     });
 
-    test('deep diamond graph compiles quickly', async () => {
+    void it('deep diamond graph compiles quickly', async () => {
       const layers = 30;
       const roles: RBAC.Options['roles'] = {
         'l0-a': { can: [{ name: 'doc:read', when: deny }, 'a:*'] },
@@ -359,18 +371,18 @@ describe('inheritance', () => {
       const started = Date.now();
       const rbac = new RBAC({ roles });
       rbac.add('l0-b', 'late', 'read');
-      expect(Date.now() - started).toBeLessThan(1000);
+      assert.ok(Date.now() - started < 1000);
       const top = `l${layers - 1}-a`;
-      expect(rbac.can(top, 'a', 'x')).toEqual(true);
-      expect(rbac.can(top, 'b', 'x')).toEqual(true);
-      expect(rbac.can(top, 'a1', 'read')).toEqual(true);
-      expect(rbac.can(top, 'late', 'read')).toEqual(true);
-      expect(rbac.can(top, 'c', 'x')).toEqual(false);
+      assert.deepStrictEqual(rbac.can(top, 'a', 'x'), true);
+      assert.deepStrictEqual(rbac.can(top, 'b', 'x'), true);
+      assert.deepStrictEqual(rbac.can(top, 'a1', 'read'), true);
+      assert.deepStrictEqual(rbac.can(top, 'late', 'read'), true);
+      assert.deepStrictEqual(rbac.can(top, 'c', 'x'), false);
       // l0-b is merged after l0-a, so its grant wins
-      expect(await rbac.can(top, 'doc', 'read', {})).toEqual(true);
+      assert.deepStrictEqual(await rbac.can(top, 'doc', 'read', {}), true);
     });
 
-    test('later parents override earlier ones', async () => {
+    void it('later parents override earlier ones', async () => {
       const rbac = new RBAC({
         roles: {
           a: { can: [{ name: 'doc:read', when: deny }] },
@@ -380,13 +392,13 @@ describe('inheritance', () => {
           aba: { can: ['x:y'], inherits: ['a', 'b', 'a'] },
         },
       });
-      expect(await rbac.can('ab', 'doc', 'read', {})).toEqual(true);
-      expect(await rbac.can('ba', 'doc', 'read', {})).toEqual(false);
+      assert.deepStrictEqual(await rbac.can('ab', 'doc', 'read', {}), true);
+      assert.deepStrictEqual(await rbac.can('ba', 'doc', 'read', {}), false);
       // duplicates keep their first position
-      expect(await rbac.can('aba', 'doc', 'read', {})).toEqual(true);
+      assert.deepStrictEqual(await rbac.can('aba', 'doc', 'read', {}), true);
     });
 
-    test('integer-like parent names come first, in ascending order', async () => {
+    void it('integer-like parent names come first, in ascending order', async () => {
       const rbac = new RBAC({
         roles: {
           '1': { can: ['doc:read'] },
@@ -395,10 +407,10 @@ describe('inheritance', () => {
         },
       });
       // parents are enumerated as ['1', '2'], so role 2 wins
-      expect(await rbac.can('child', 'doc', 'read', {})).toEqual(false);
+      assert.deepStrictEqual(await rbac.can('child', 'doc', 'read', {}), false);
     });
 
-    test('own rules of all roles override inherited rules on key collision', async () => {
+    void it("names with `:` do not collide with other roles' rules", async () => {
       for (const order of ['own-first', 'own-last']) {
         const own = { can: [{ name: 'c', operation: 'd', when: deny }] };
         const p = { can: [{ name: 'b:c', operation: 'd' }] };
@@ -406,8 +418,10 @@ describe('inheritance', () => {
         const roles: RBAC.Options['roles'] =
           order === 'own-first' ? { 'a:b': own, p, a } : { p, a, 'a:b': own };
         const rbac = new RBAC({ roles });
-        // 'a' + 'b:c' + 'd' and 'a:b' + 'c' + 'd' share the key a:b:c:d
-        expect(await rbac.can('a', 'b:c', 'd', {})).toEqual(false);
+        // 'a' + 'b:c' + 'd' and 'a:b' + 'c' + 'd' used to share the key
+        // a:b:c:d, so the own rule of 'a:b' overrode what 'a' inherits.
+        assert.deepStrictEqual(await rbac.can('a', 'b:c', 'd', {}), true);
+        assert.deepStrictEqual(await rbac.can('a:b', 'c', 'd', {}), false);
       }
     });
   });

@@ -1,8 +1,9 @@
-.idea
-node_modules
-deploy
-build
-coverage
-config/local.*
-**/*.xxx.js  
 dist/
+temp/
+node_modules/
+coverage/
+/.idea/
+lcov.info
+**/*.xxx.*
+benchmark/node_modules/
+benchmark/pnpm-lock.yaml

@@ -12,15 +12,48 @@ function createDict<T>(): Dict<T> {
   return Object.create(null) as Dict<T>;
 }
 
+const ESCAPED = /[\\:]/g;
+
+/**
+ * Encodes one part of a flat rule key: `\` and `:` are escaped with `\`, so
+ * separators between parts can't be confused with `:` inside a name. Names
+ * without `:` and `\` are kept as is. Like in `Array.prototype.join`,
+ * `null`/`undefined` become `''` and other non-strings are stringified.
+ * @private
+ */
+function keyPart(part: unknown): string {
+  // Non-strings (e.g. an omitted operation) convert exactly like in `join`.
+  const str = typeof part === 'string' ? part : [part].join('');
+  return str.indexOf(SEPARATOR) === -1 && str.indexOf('\\') === -1
+    ? str
+    : str.replace(ESCAPED, '\\$&');
+}
+
+/**
+ * Flat key of a `role`/`resource`/`operation` tuple: unambiguous, so role
+ * `a` with resource `b:c` and role `a:b` with resource `c` never collide.
+ * @private
+ */
+function ruleKey(role: string, resource: string, operation?: string): string {
+  return (
+    keyPart(role) +
+    SEPARATOR +
+    keyPart(resource) +
+    SEPARATOR +
+    keyPart(operation)
+  );
+}
+
 /**
  * @private
  */
 function hasOwn(object: object, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(object, key) as boolean;
+  return Object.prototype.hasOwnProperty.call(object, key);
 }
 
 /**
- * RBAC classref
+ * Role-based access control with wildcards, inheritance and dynamic `when` checks.
+ * @public
  */
 export class RBAC {
   /**
@@ -38,7 +71,7 @@ export class RBAC {
     role: string,
     resource: string,
     operation: string,
-    rule: boolean | RBAC.WhenFn
+    rule: boolean | RBAC.WhenFn,
   ): void {
     const resRule = (this._rules[role] =
       this._rules[role] || createDict<RBAC.OperationRules>());
@@ -49,25 +82,39 @@ export class RBAC {
 
   private _addPermission(
     role: string,
-    permission: string | RBAC.ResourcePermission
+    permission: string | RBAC.ResourcePermission,
   ): void {
     if (typeof permission === 'string') {
       const [resource, operation = WILDCARD] = permission.split(SEPARATOR);
       this._setRule(role, resource, operation, true);
-    } else if (
-      permission !== null &&
-      typeof permission === 'object' &&
-      typeof permission.name === 'string'
-    ) {
-      const [resource, operation] = permission.operation
-        ? [permission.name, permission.operation]
-        : permission.name.split(SEPARATOR);
+    } else if (permission !== null && typeof permission === 'object') {
+      // Each property is read once, in the order name, operation, when, so
+      // getters can't make the checks and the stored rule disagree.
+      const name: unknown = permission.name;
+      if (typeof name !== 'string') {
+        return;
+      }
+      const explicit: unknown = permission.operation;
+      let resource = name;
+      let operation: string | undefined;
+      if (explicit === undefined) {
+        // `{ name: 'foo:read' }`; `{ name: 'foo' }` without operation keeps
+        // its historical meaning (operation `'undefined'`).
+        const parts: Array<string | undefined> = name.split(SEPARATOR);
+        resource = parts[0] as string;
+        operation = parts[1];
+      } else if (typeof explicit === 'string' && explicit !== '') {
+        operation = explicit;
+      } else {
+        // An empty or non-string `operation` grants nothing (fails closed).
+        return;
+      }
+      const when: unknown = permission.when;
       this._setRule(
         role,
         resource,
-        // `{ name: 'foo' }` without operation keeps its historical meaning.
         String(operation),
-        typeof permission.when !== 'undefined' ? permission.when : true
+        typeof when !== 'undefined' ? (when as boolean | RBAC.WhenFn) : true,
       );
     }
   }
@@ -77,13 +124,13 @@ export class RBAC {
    */
   private static _merge(
     dst: RBAC.ResourceRules,
-    src: RBAC.ResourceRules | undefined
+    src: RBAC.ResourceRules | undefined,
   ): void {
     for (const resource of Object.keys(src || {})) {
       const opRule = (dst[resource] =
         dst[resource] || createDict<boolean | RBAC.WhenFn>());
       for (const operation of Object.keys(
-        (src as RBAC.ResourceRules)[resource]
+        (src as RBAC.ResourceRules)[resource],
       )) {
         opRule[operation] = (src as RBAC.ResourceRules)[resource][operation];
       }
@@ -149,7 +196,7 @@ export class RBAC {
             throw new Error(
               `Cyclic role inheritance between roles: ${members
                 .map((role) => JSON.stringify(role))
-                .join(', ')}`
+                .join(', ')}`,
             );
           }
           order.push(frame.role);
@@ -175,8 +222,7 @@ export class RBAC {
       for (const resource of Object.keys(resRule)) {
         const opRule = resRule[resource];
         for (const operation of Object.keys(opRule)) {
-          compiled[[role, resource, operation].join(SEPARATOR)] =
-            opRule[operation];
+          compiled[ruleKey(role, resource, operation)] = opRule[operation];
         }
       }
     };
@@ -194,7 +240,7 @@ export class RBAC {
 
   /**
    * RBAC constructor
-   * @param options RBAC options
+   * @param options - RBAC options
    * @throws Error if role inheritance is cyclic (e.g. a role inherits itself)
    */
   constructor(options: RBAC.Options = {}) {
@@ -228,22 +274,22 @@ export class RBAC {
    * Adds new role to rules.
    * @public
    * @version 1.1.X
-   * @param role user role
-   * @param resource resource to access
-   * @param operation allowed operation
-   * @param when function for additional checks
+   * @param role - user role
+   * @param resource - resource to access
+   * @param operation - allowed operation
+   * @param when - function for additional checks
    */
   public add(
     role: string,
     resource: string,
     operation: string,
-    when?: RBAC.WhenFn
+    when?: RBAC.WhenFn,
   ): void {
     this._setRule(
       role,
       resource,
       operation,
-      typeof when === 'undefined' ? true : when
+      typeof when === 'undefined' ? true : when,
     );
     this._compile();
   }
@@ -254,9 +300,9 @@ export class RBAC {
    * them too, while rules the role itself inherits stay.
    * @public
    * @version 1.1.X
-   * @param role user role
-   * @param resource resource to access
-   * @param operation operation
+   * @param role - user role
+   * @param resource - resource to access
+   * @param operation - operation
    */
   public remove(role: string, resource = '*', operation = '*'): void {
     const resRule = this._rules[role];
@@ -284,9 +330,9 @@ export class RBAC {
    * Checks if user can perform operation without checking when condition.
    * @public
    * @version 1.X.X
-   * @param role user role
-   * @param resource resource to access
-   * @param operation operation on resource
+   * @param role - user role
+   * @param resource - resource to access
+   * @param operation - operation on resource
    * @returns true if role has access to resources
    */
   public can(role: string, resource: string, operation?: string): boolean;
@@ -295,35 +341,37 @@ export class RBAC {
    * Checks if user can perform operation with checking when condition if it's provided.
    * @public
    * @version 1.X.X
-   * @param role user role
-   * @param resource resource to access
-   * @param operation operation on resource
-   * @param context context passed to when function, set it to null
+   * @param role - user role
+   * @param resource - resource to access
+   * @param operation - operation on resource
+   * @param context - context passed to when function, set it to null
    * @returns true if role has access to resources.
    */
-  public can<TContext = any>(
+  // Kept generic so explicit type arguments (`can<Ctx>(...)`) still compile.
+  // oxlint-disable-next-line typescript/no-unnecessary-type-parameters
+  public can<TContext = unknown>(
     role: string,
     resource: string,
     operation: string,
-    context: TContext
+    context: TContext,
   ): Promise<boolean>;
 
-  public can<TContext = any>(
+  public can(
     role: string,
     resource: string,
     operation: string,
-    context?: TContext
+    context?: unknown,
   ): boolean | Promise<boolean> {
     let check: unknown = false;
     const checkWhen = typeof context !== 'undefined';
-    const rule = [role, resource, operation].join(SEPARATOR);
+    const rule = ruleKey(role, resource, operation);
     if (hasOwn(this._rulesCompiled, rule)) {
       check = this._rulesCompiled[rule];
     } else {
       const wildcardRules = [
-        [role, resource, WILDCARD].join(SEPARATOR),
-        [role, WILDCARD, operation].join(SEPARATOR),
-        [role, WILDCARD, WILDCARD].join(SEPARATOR),
+        ruleKey(role, resource, WILDCARD),
+        ruleKey(role, WILDCARD, operation),
+        ruleKey(role, WILDCARD, WILDCARD),
       ];
       let matched = false;
       for (const wcr of wildcardRules) {
@@ -346,16 +394,23 @@ export class RBAC {
   }
 }
 
+/**
+ * Types used by {@link (RBAC:class)}.
+ * @public
+ */
 export namespace RBAC {
   /**
    * Dynamic condition check function.
    */
+  // `any`, not `unknown`: a `when` typed for a specific context, e.g.
+  // `(ctx: { userId: string }) => boolean`, must stay assignable to `WhenFn`.
+  // oxlint-disable-next-line typescript/no-explicit-any
   export type WhenFn<TContext = any> = (
-    context: TContext
+    context: TContext,
   ) => boolean | Promise<boolean>;
   /**
    * Interherence references.
-   * @see {@link RBAC.RoleRules}
+   * @see {@link (RBAC:namespace).RoleRules}
    */
   export interface Refs {
     /**
@@ -371,14 +426,13 @@ export namespace RBAC {
     /**
      * Operation permission.
      * @description `true` if allowed or `function` if need additional dynamic checks
-     * @see {@link RBAC.WhenFn}
+     * @see {@link (RBAC:namespace).WhenFn}
      */
     [operationName: string]: boolean | WhenFn;
   }
   /**
    * Resource operations list.
-   * @type Object<string, {@link RBAC.OperationRules}>
-   * @see {@link RBAC.OperationRules}
+   * @see {@link (RBAC:namespace).OperationRules}
    */
   export interface ResourceRules {
     /**
@@ -388,8 +442,7 @@ export namespace RBAC {
   }
   /**
    * Role's resources list.
-   * @type Object<string, {@link RBAC.ResourceRules}>
-   * @see {@link RBAC.ResourceRules}
+   * @see {@link (RBAC:namespace).ResourceRules}
    */
   export interface RoleRules {
     /**
@@ -411,12 +464,12 @@ export namespace RBAC {
      * Operation name.
      * @example "read"
      */
-    operation?: string;
+    operation?: string | undefined;
     /**
      * Dynamic condition check function.
-     * @see {@link RBAC.WhenFn}
+     * @see {@link (RBAC:namespace).WhenFn}
      */
-    when?: WhenFn;
+    when?: WhenFn | undefined;
   }
   /**
    * List of RBAC rules and inherited roles.
@@ -425,6 +478,7 @@ export namespace RBAC {
     /**
      * List of resource and permissions.
      * @example
+     * ```ts
      * can: ["foo:create", "bar:*", "*:read"]
      * can: ["*"]
      * can: [{
@@ -434,13 +488,14 @@ export namespace RBAC {
      *     return ctx.user.id === ctx.obj.creatorId
      *   }
      * }]
-     * @see {@link RBAC.ResourcePermission}
+     * ```
+     * @see {@link (RBAC:namespace).ResourcePermission}
      */
     can: Array<string | ResourcePermission>;
     /**
      * Optionally extend permissions from other roles.
      */
-    inherits?: Array<string>;
+    inherits?: Array<string> | undefined;
   }
   /**
    * RBAC options.
@@ -448,20 +503,21 @@ export namespace RBAC {
   export interface Options {
     /**
      * List of roles and their permissions.
-     * @type Object<string, {@link RBAC.RulesObject}>
-     * @see {@link RBAC.RulesObject}
+     * @see {@link (RBAC:namespace).RulesObject}
      */
-    roles?: {
-      /**
-       * Role and it's permissions.
-       */
-      [roleName: string]: RBAC.RulesObject;
-    };
+    roles?:
+      | {
+          /**
+           * Role and it's permissions.
+           */
+          [roleName: string]: RBAC.RulesObject;
+        }
+      | undefined;
     /**
      * If true makes wildcard matches faster.
      * @default true
      */
-    memoize?: boolean;
+    memoize?: boolean | undefined;
   }
 }
 

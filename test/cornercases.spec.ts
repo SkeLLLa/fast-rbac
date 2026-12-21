@@ -1,8 +1,10 @@
-import { describe, test, expect } from '@jest/globals';
-import RBAC from '../src/index';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 
-describe('rbac', () => {
-  describe('hierarchical', () => {
+import RBAC from '../src/index.js';
+
+void describe('rbac', () => {
+  void describe('hierarchical', () => {
     const rbac = new RBAC({
       roles: {
         user: {
@@ -31,10 +33,10 @@ describe('rbac', () => {
         },
       },
     });
-    test('extend:overrrides', () => {
-      void expect(rbac.can('user', 'foo', 'read', {})).toEqual(false);
-      void expect(rbac.can('admin', 'foo', 'read', {})).toEqual(true);
-      void expect(rbac.can('superadmin', 'foo', 'read', {})).toEqual(true);
+    void it('extend:overrrides', () => {
+      assert.deepStrictEqual(rbac.can('user', 'foo', 'read', {}), false);
+      assert.deepStrictEqual(rbac.can('admin', 'foo', 'read', {}), true);
+      assert.deepStrictEqual(rbac.can('superadmin', 'foo', 'read', {}), true);
     });
   });
 });

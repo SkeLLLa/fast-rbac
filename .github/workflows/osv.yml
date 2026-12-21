@@ -1,0 +1,22 @@
+name: 'OSV'
+
+# Diff scan for pull requests only; pushes and the weekly schedule run the
+# full scan in osv-schedule.yml.
+on:
+  pull_request:
+    branches: ['master']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: osv-pr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan-pr:
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@b1d267aea5211fa648d9d442fa64b90dbdcbdd36 # v2.7.0
+    permissions:
+      actions: read
+      contents: read
+      security-events: write

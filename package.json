@@ -1,94 +1,106 @@
 {
+  "$schema": "https://json.schemastore.org/package.json",
   "name": "fast-rbac",
   "version": "2.0.2",
   "description": "Fast and simple RBAC lib",
   "keywords": [
-    "rbac",
-    "acl",
     "access",
-    "role",
+    "acl",
     "authorization",
+    "permission",
     "privacy",
-    "security",
-    "permission"
+    "rbac",
+    "role",
+    "security"
   ],
-  "homepage": "https://github.com/SkeLLLa/fast-rbac#README",
+  "homepage": "https://github.com/SkeLLLa/fast-rbac/blob/master/README.md",
   "bugs": {
     "url": "https://github.com/SkeLLLa/fast-rbac/issues"
   },
+  "license": "MIT",
+  "author": "SkeLLLa",
   "repository": {
     "type": "git",
     "url": "https://github.com/SkeLLLa/fast-rbac.git"
   },
-  "license": "MIT",
-  "author": "m03geek",
-  "main": "dist/index.js",
-  "module": "dist/browser/index.js",
-  "types": "dist/index.d.ts",
   "directories": {
-    "lib": "dist",
+    "lib": "src",
     "doc": "docs",
+    "example": "example",
     "test": "test"
   },
   "files": [
-    "dist/**/*.js",
-    "dist/**/*.ts"
+    "dist",
+    "!dist/tsdoc-metadata.json"
   ],
-  "scripts": {
-    "prebenchmark": "npm i --no-save easy-rbac @rbac/rbac rbac benchmark",
-    "benchmark": "node benchmark/index.js",
-    "build": "npm run build:node && npm run build:browser",
-    "build:browser": "npm run build:browser:es6 && npm run build:browser:amd && npm run build:browser:system",
-    "build:browser:amd": "tsc -p tsconfig.browser.json -m amd -t es6 --outFile dist/browser/rbac.bundle.amd.js",
-    "build:browser:es6": "tsc -p tsconfig.browser.json -m es6 -t es6 --outDir dist/browser",
-    "postbuild:browser:es6": "rollup  dist/browser/index.js -c rollup.config.js",
-    "build:browser:system": "tsc -p tsconfig.browser.json -m system -t es6 --outFile dist/browser/rbac.bundle.system.js",
-    "build:node": "tsc -p tsconfig.node.json",
-    "get-changelog": "conventional-changelog -r 2 -p angular",
-    "lint": "npm run lint:eslint",
-    "lint:eslint": "eslint . --ext js,jsx,ts,tsx",
-    "unit": "jest --coverage",
-    "postunit": "codecov || true",
-    "version:update": "echo v$npm_package_version > VERSION",
-    "prerelease": "npm run typedoc && git add -A ./docs",
-    "release": "git add -A && standard-version -a",
-    "test": "npm audit --production && npm run lint && npm run unit",
-    "typedoc": "rm -rf ./docs/* && typedoc && pretty-quick"
+  "type": "module",
+  "main": "dist/index.cjs",
+  "module": "dist/index.js",
+  "types": "dist/index.d.cts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
   },
-  "husky": {
-    "hooks": {
-      "pre-commit": "pretty-quick --staged",
-      "commit-msg": "commitlint -E HUSKY_GIT_PARAMS"
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "benchmark": "pnpm run build:lib && pnpm --dir benchmark install --ignore-workspace && node benchmark/index.js",
+    "build": "pnpm run build:lib && pnpm run build:docs",
+    "build:clean": "rm -rf dist temp",
+    "build:docs": "api-extractor run -l && api-documenter markdown -i ./temp -o ./docs/api && node scripts/normalize-docs.js docs/api etc",
+    "build:format": "oxfmt",
+    "build:lib": "tsdown",
+    "lint": "pnpm run lint:codestyle && pnpm run lint:packages",
+    "lint:codestyle": "oxlint && oxfmt --check",
+    "lint:packages": "pnpm audit --prod --audit-level=high",
+    "release": "semantic-release",
+    "test": "pnpm run lint && pnpm run test:unit",
+    "test:unit": "node --no-warnings --import tsx --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test-reporter=lcov --test-reporter-destination=lcov.info --test 'test/**/*.spec.ts'",
+    "test:unit:local": "node --no-warnings --import tsx --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test 'test/**/*.spec.ts'"
+  },
+  "devDependencies": {
+    "@microsoft/api-documenter": "^7.30.23",
+    "@microsoft/api-extractor": "^7.61.1",
+    "@semantic-release/changelog": "^8.0.0",
+    "@semantic-release/commit-analyzer": "^14.0.0",
+    "@semantic-release/exec": "^8.0.0",
+    "@semantic-release/git": "^12.0.0",
+    "@semantic-release/github": "^13.0.0",
+    "@semantic-release/npm": "^14.0.0",
+    "@semantic-release/release-notes-generator": "^15.0.1",
+    "@tsconfig/node-lts": "^26.0.1",
+    "@tsconfig/strictest": "^2.0.9",
+    "@types/node": "^26.6.12",
+    "conventional-changelog-conventionalcommits": "10.4.1",
+    "esbuild": "^0.28.2",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "semantic-release": "^26.0.2",
+    "tsdown": "^0.23.10",
+    "tsx": "^4.23.16",
+    "typescript": "7.1.2"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=22.19.0"
     }
   },
-  "dependencies": {},
-  "devDependencies": {
-    "@commitlint/cli": "^13.1.0",
-    "@commitlint/config-conventional": "^13.1.0",
-    "@jest/globals": "^27.2.0",
-    "@types/node": "^16.9.1",
-    "@typescript-eslint/eslint-plugin": "^4.31.1",
-    "@typescript-eslint/parser": "^4.31.1",
-    "codecov": "^3.8.3",
-    "conventional-changelog-cli": "^2.1.1",
-    "eslint": "^7.32.0",
-    "eslint-config-google": "^0.14.0",
-    "eslint-config-prettier": "^8.3.0",
-    "eslint-plugin-jest": "^24.4.0",
-    "eslint-plugin-prettier": "^4.0.0",
-    "eslint-plugin-sort-requires": "^2.1.0",
-    "husky": "^7.0.2",
-    "jest": "^27.2.0",
-    "prettier": "^2.4.1",
-    "prettier-plugin-packagejson": "^2.2.12",
-    "pretty-quick": "^3.1.1",
-    "rollup": "^2.56.3",
-    "rollup-plugin-terser": "^7.0.2",
-    "standard-version": "^9.3.1",
-    "ts-jest": "^27.0.5",
-    "ts-node": "^10.2.1",
-    "typedoc": "^0.22.3",
-    "typedoc-plugin-markdown": "^3.11.0",
-    "typescript": "~4.4.3"
-  }
+  "engines": {
+    "node": ">=22.19.0",
+    "pnpm": ">=12"
+  },
+  "packageManager": "pnpm@12.30.1"
 }

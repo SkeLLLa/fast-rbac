@@ -1,18 +1,15 @@
 # fast-rbac
 
 <div align="center">
-  <img src="https://gitlab.com/m03geek/fast-rbac/raw/master/rbac.logo.svg" width="300" height="auto"/>
+  <img src="https://raw.githubusercontent.com/SkeLLLa/fast-rbac/master/rbac.logo.svg" width="300" height="auto"/>
 
 [![NPM Version](https://img.shields.io/npm/v/fast-rbac.svg)](https://www.npmjs.com/package/fast-rbac)
 [![Downloads Count](https://img.shields.io/npm/dm/fast-rbac.svg)](https://www.npmjs.com/package/fast-rbac)
-[![Vunerabilities Count](https://snyk.io/test/npm/fast-rbac/badge.svg)](https://www.npmjs.com/package/fast-rbac)
-[![Build Status](https://github.com/SkeLLLa/fast-rbac/workflows/build/badge.svg)](https://github.com/SkeLLLa/fast-rbac/commits/master)
-[![License](https://img.shields.io/npm/l/fast-rbac.svg)](https://gitlab.com/m03geek/fast-rbac/blob/master/LICENSE)
-[![Codecov Coverage](https://codecov.io/gh/SkeLLLa/fast-rbac/branch/master/graph/badge.svg?token=wLjMou8TT7)](https://codecov.io/gh/SkeLLLa/fast-rbac)
-[![LGTM Alerts](https://img.shields.io/lgtm/alerts/github/SkeLLLa/fast-rbac.svg)](https://lgtm.com/projects/g/SkeLLLa/fast-rbac/)
-[![LGTM Grade](https://img.shields.io/lgtm/grade/javascript/github/SkeLLLa/fast-rbac.svg)](https://lgtm.com/projects/g/SkeLLLa/fast-rbac/)
+[![Build Status](https://github.com/SkeLLLa/fast-rbac/workflows/release/badge.svg)](https://github.com/SkeLLLa/fast-rbac/actions)
+[![License](https://img.shields.io/npm/l/fast-rbac.svg)](https://github.com/SkeLLLa/fast-rbac/blob/master/LICENSE)
+[![Codecov](https://img.shields.io/codecov/c/gh/SkeLLLa/fast-rbac.svg)](https://codecov.io/gh/SkeLLLa/fast-rbac)
+[![Socket Badge](https://socket.dev/api/badge/npm/package/fast-rbac)](https://socket.dev/npm/package/fast-rbac)
 
-<!-- [![Coverage Status](https://gitlab.com/m03geek/fast-rbac/badges/master/coverage.svg)](https://gitlab.com/m03geek/fast-rbac/commits/master) -->
 </div>
 
 Implementation of RBAC module tuned to be fast
@@ -34,18 +31,22 @@ Main rules:
     - [Browser support](#browser-support)
     - [Benchmark results](#benchmark-results)
   - [Usage](#usage)
+  - [Migrating from 2.x to 3.x](#migrating-from-2x-to-3x)
   - [ToDo List](#todo-list)
   - [Docs](#docs)
+  - [Development](#development)
   - [Changelog](#changelog)
   - [Security](#security)
   - [Repos info](#repos-info)
   - [See also](#see-also)
+  - [Support Ukraine](#support-ukraine)
   - [License](#license)
 
 ## Installation
 
 ```sh
 npm i fast-rbac --save
+pnpm i fast-rbac --save
 ```
 
 <sub>[Back to top](#toc)</sub>
@@ -55,21 +56,17 @@ npm i fast-rbac --save
 - Wildcard rules support
 - Inheritance support
 - Typescript support
-- Prebuilt browser amd and system modules
+- ES module and CommonJS builds, each with type definitions
 - It's fast
 
 ---
 
-- Node.js `>=8.0.0`.
+- Node.js `>=22.19.0`.
 
 ### Browser support
 
-For using this lib in browser it provides three options:
-
-- AMD-style: `dist/browser/rbac.bundle.amd.js`
-- System-style: `dist/browser/rbac.bundle.amd.js`
-- ES6: `dist/browser/index.js` (`module` property is set for using with rollup and webpack)
-- IIFE: `dist/browser/rbac.bundle.js` and `dist/browser/rbac.bundle.min.js` (not tested, it may not work properly)
+The package ships both an ES module build (`dist/index.js`) and a CommonJS build (`dist/index.cjs`), each with its own type declarations, selected through the `exports` map (`import` / `require`).
+Neither uses Node.js-specific APIs, so the ES module build can be used directly by bundlers (Vite, webpack, Rollup, esbuild) or in browsers that support ES modules.
 
 ### Benchmark results
 
@@ -100,7 +97,10 @@ When the same `resource:operation` comes from several places, own rules of a rol
 and later parents in `inherits` win over earlier ones (each parent brings its own parents first).
 Like with any object keys, integer-like role names in `inherits` (e.g. `'2'`) are ordered first, ascending, and duplicates are ignored.
 
-Role, resource and operation names must not contain `:` (it's used as a separator internally).
+In string permissions (`'resource:operation'`) and in `{ name }` without `operation`, `:` separates the resource from the operation.
+A resource or operation whose name contains `:` must be passed separately: with `add` or as `{ name, operation }`.
+An explicit `operation` must be a non-empty string; a permission with an empty or non-string `operation` grants nothing.
+Names containing `:` don't collide with other rules: role `a` with resource `b:c` is distinct from role `a:b` with resource `c`.
 
 `can` method returns `boolean` if 3 arguments are passed to it.
 It could return `Promise` if rule has `when` function and `context` is passed.
@@ -157,6 +157,62 @@ If `resource` or `operation` passed to `can` come from untrusted input, consider
 
 <sub>[Back to top](#toc)</sub>
 
+## Migrating from 2.x to 3.x
+
+Version 3 changes how the package is built and published. The `RBAC` API is the same, so most projects only need to check the points below.
+
+### Node.js 22.19 or newer
+
+`engines` now requires Node.js `>=22.19.0`. 2.x declared no minimum.
+
+### Import through the package name
+
+`import` and `require` of `fast-rbac` work as before:
+
+```ts
+import RBAC from 'fast-rbac'; // or: import { RBAC } from 'fast-rbac';
+```
+
+```js
+const { RBAC } = require('fast-rbac'); // or: require('fast-rbac').default
+```
+
+The package now has an `exports` map, so deep imports into `dist` are blocked:
+
+| 2.x                                        | 3.x                                                                              |
+| ------------------------------------------ | -------------------------------------------------------------------------------- |
+| `require('fast-rbac/dist/index.js')`       | `require('fast-rbac')` (CommonJS build, `dist/index.cjs`)                        |
+| `import 'fast-rbac/dist/browser/index.js'` | `import 'fast-rbac'` (ES module build, `dist/index.js`)                          |
+| `fast-rbac/dist/utils`                     | Removed. `flatten` and `mergeRoles` were internal helpers and are not published. |
+
+If a tool loads files by path without going through `exports`: `dist/index.js` is now the ES module build, and the CommonJS build is `dist/index.cjs`.
+
+### Browser bundles removed
+
+The AMD, System and IIFE bundles (`dist/browser/rbac.bundle.amd.js`, `rbac.bundle.system.js`, `rbac.bundle.js`, `rbac.bundle.min.js`) and the unbundled `dist/browser/*.js` files are no longer published.
+
+- With a bundler (Vite, webpack, Rollup, esbuild), import `fast-rbac`. Bundlers pick the ES module build.
+- Without a bundler, load the ES module build in a module script instead of the global `RBAC` from the IIFE bundle:
+
+  ```html
+  <script type="module">
+    import RBAC from './node_modules/fast-rbac/dist/index.js';
+  </script>
+  ```
+
+### TypeScript
+
+- The types for `import` are `dist/index.d.ts` and the types for `require` are `dist/index.d.cts`. TypeScript finds them through `exports` with `"moduleResolution"` set to `node16`, `nodenext` or `bundler`.
+- Optional properties of `RBAC.Options`, `RBAC.RulesObject` and `RBAC.ResourcePermission` now also accept `undefined`, which helps projects that use `exactOptionalPropertyTypes`.
+
+### Rule changes
+
+- **An explicit empty or non-string `operation` grants nothing.** In 2.x, `{ name: 'post:read', operation: '' }` or `operation: null` fell back to splitting `name` on `:`, and a number was converted to a string. Omit `operation` to keep splitting `name`, or pass a non-empty string.
+- **Names containing `:` no longer collide.** In 2.x, role `a` with resource `b:c` and role `a:b` with resource `c` shared one rule. Now each gets its own rule, so access that came only from such a collision is no longer granted. See the notes under [Usage](#usage).
+- `name`, `operation` and `when` of a permission object are each read once, so a getter can't return different values to different checks.
+
+<sub>[Back to top](#toc)</sub>
+
 ## ToDo List
 
 PRs welcome!
@@ -168,13 +224,29 @@ PRs welcome!
 
 ## Docs
 
-See [docs](docs/README.md).
+See [API docs](docs/api/index.md).
+
+<sub>[Back to top](#toc)</sub>
+
+## Development
+
+Tool versions (Node.js, pnpm, workflow linters) are pinned in `.mise.toml`:
+
+```sh
+mise install
+pnpm install
+pnpm build      # bundle with tsdown and generate API docs
+pnpm lint       # oxlint, oxfmt --check and pnpm audit
+pnpm test:unit  # node:test with coverage
+```
+
+See [CONTRIBUTING](CONTRIBUTING.md).
 
 <sub>[Back to top](#toc)</sub>
 
 ## Changelog
 
-See [changelog](CHANGELOG.md).
+See [changelog](docs/CHANGELOG.md).
 
 <sub>[Back to top](#toc)</sub>
 
@@ -189,8 +261,7 @@ Thanks to Nuryudi BREAKDOWN ([@bakayaroww](https://github.com/bakayaroww)) for r
 
 ## Repos info
 
-- **Main** https://gitlab.com/m03geek/fast-rbac - preferred place for issues and PRs
-- **Mirror** https://github.com/SkeLLLa/fast-rbac - only PRs accepted
+- **Main** https://github.com/SkeLLLa/fast-rbac - issues and PRs
 
 <sub>[Back to top](#toc)</sub>
 
@@ -201,6 +272,14 @@ Thanks to Nuryudi BREAKDOWN ([@bakayaroww](https://github.com/bakayaroww)) for r
 - [easy-rbac](https://www.npmjs.com/package/easy-rbac)
 
 <sub>[Back to top](#toc)</sub>
+
+## Support Ukraine
+
+If `fast-rbac` is useful to you and you want to say thanks, please consider supporting Ukrainian defenders instead of sending money to the author.
+
+[![Come Back Alive](resources/badges/donate-come-back-alive.svg)](https://savelife.in.ua/en/donate-en/)
+[![Sternenko Fund](resources/badges/donate-sternenko-fund.svg)](https://www.sternenkofund.org/en/donate)
+[![Prytula Foundation](resources/badges/donate-prytula-foundation.svg)](https://prytulafoundation.org/en/donation)
 
 ## License
 

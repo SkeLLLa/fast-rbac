@@ -1,0 +1,26 @@
+[tools]
+node = "26.13.1"
+pnpm = "12.30.1"
+arbitre = "3.1.0"
+zizmor = "1.31.1"
+osv-scanner = "2.7.0"
+
+[tasks.sync-versions]
+description = "Sync tool versions from .mise.toml to package.json"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+PNPM_VERSION=$(mise current pnpm)
+NODE_VERSION=$(mise current node)
+cd "{{config_root}}"
+node -e "
+const fs = require('fs');
+const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+pkg.packageManager = 'pnpm@' + '$PNPM_VERSION';
+pkg.devEngines = {
+  runtime: { name: 'node', version: '>=22.19.0' }
+};
+fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\\n');
+"
+echo "Synced: node=$NODE_VERSION pnpm=$PNPM_VERSION"
+"""
