@@ -1,3 +1,50 @@
+## [3.0.0](https://github.com/SkeLLLa/fast-rbac/compare/v2.0.2...v3.0.0) (2026-12-21)
+
+### ⚠ BREAKING CHANGES
+
+* the browser bundles dist/browser/* (rbac.bundle.amd.js, rbac.bundle.system.js, rbac.bundle.js, rbac.bundle.min.js and the unbundled ES modules) are no longer published; use the ES module build through the package's `import` export. dist/utils.js and deep imports are gone; the package now has an exports map with `import` and `require` entries. Node.js >=22.19.0 is required.
+
+  * docs: generate api docs with api-extractor and update readme
+
+  * ci: release with semantic-release and add security workflows
+
+  * test: migrate regression tests to node:test
+
+  * style: format sources with oxfmt
+
+  * test: cover the named export and set coverage thresholds
+
+  * refactor: fix src lint findings and narrow the oxlint override
+
+  * fix: keep rule keys unambiguous for names containing a colon
+
+  * docs: regenerate api docs
+
+  * fix: read permission properties once and ignore empty operations
+
+  * build!: publish ESM as dist/index.js and CommonJS as dist/index.cjs
+* the package is now "type": "module". dist/index.js is the ES module build and the CommonJS build moved to dist/index.cjs (types: dist/index.d.ts and dist/index.d.cts); `import` and `require` of fast-rbac keep working through the exports map. A permission object with an empty or non-string explicit operation now grants nothing.
+
+  * chore: pin node 26.13.1 to satisfy semantic-release
+
+  * ci: run the osv diff scan only on pull requests
+
+  * build: normalize generated api docs to lf
+
+  * ci: replace jactionlint with arbitre
+
+  * chore(deps): update typescript to 7.1.2 and dev dependencies
+
+  * docs: fix tsdoc warnings in api comments
+
+  * docs: add 2.x to 3.x migration guide
+
+  * chore: update pnpm to 12.30.1
+
+### 🐙 CI/CD
+
+* modernize tooling and publish ESM and CommonJS ([#36](https://github.com/SkeLLLa/fast-rbac/issues/36)) ([53d6433](https://github.com/SkeLLLa/fast-rbac/commit/53d6433090fe7b272c4622fbcc93eba33af715f2))
+
 # Changelog
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
