@@ -24,10 +24,10 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
         with:
-          install_args: jactionlint zizmor
+          install_args: arbitre zizmor
           cache: false
-      - name: jactionlint
-        run: jactionlint
+      - name: arbitre
+        run: arbitre
       - name: zizmor
         run: zizmor .github/
         env:
