@@ -1,7 +1,7 @@
 # fast-rbac
 
 <div align="center">
-  <img src="https://gitlab.com/m03geek/fast-rbac/raw/master/rbac.logo.svg" width="300" height="auto"/>
+  <img src="https://raw.githubusercontent.com/SkeLLLa/fast-rbac/master/rbac.logo.svg" width="300" height="auto"/>
 
 [![NPM Version](https://img.shields.io/npm/v/fast-rbac.svg)](https://www.npmjs.com/package/fast-rbac)
 [![Downloads Count](https://img.shields.io/npm/dm/fast-rbac.svg)](https://www.npmjs.com/package/fast-rbac)
@@ -261,8 +261,7 @@ Thanks to Nuryudi BREAKDOWN ([@bakayaroww](https://github.com/bakayaroww)) for r
 
 ## Repos info
 
-- **Main** https://gitlab.com/m03geek/fast-rbac - preferred place for issues and PRs
-- **Mirror** https://github.com/SkeLLLa/fast-rbac - only PRs accepted
+- **Main** https://github.com/SkeLLLa/fast-rbac - issues and PRs
 
 <sub>[Back to top](#toc)</sub>
 
