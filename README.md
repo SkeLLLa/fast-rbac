@@ -31,6 +31,7 @@ Main rules:
     - [Browser support](#browser-support)
     - [Benchmark results](#benchmark-results)
   - [Usage](#usage)
+  - [Migrating from 2.x to 3.x](#migrating-from-2x-to-3x)
   - [ToDo List](#todo-list)
   - [Docs](#docs)
   - [Development](#development)
@@ -55,7 +56,7 @@ pnpm i fast-rbac --save
 - Wildcard rules support
 - Inheritance support
 - Typescript support
-- ES module build with bundled type definitions, also loadable with `require()`
+- ES module and CommonJS builds, each with type definitions
 - It's fast
 
 ---
@@ -153,6 +154,62 @@ can let another matching rule apply, e.g. a wildcard or an inherited grant for t
 
 Wildcard matches are cached per `role:resource:operation` (`memoize: true` by default) until the next `add` or `remove`.
 If `resource` or `operation` passed to `can` come from untrusted input, consider `memoize: false`, so the cache can't grow without bounds.
+
+<sub>[Back to top](#toc)</sub>
+
+## Migrating from 2.x to 3.x
+
+Version 3 changes how the package is built and published. The `RBAC` API is the same, so most projects only need to check the points below.
+
+### Node.js 22.19 or newer
+
+`engines` now requires Node.js `>=22.19.0`. 2.x declared no minimum.
+
+### Import through the package name
+
+`import` and `require` of `fast-rbac` work as before:
+
+```ts
+import RBAC from 'fast-rbac'; // or: import { RBAC } from 'fast-rbac';
+```
+
+```js
+const { RBAC } = require('fast-rbac'); // or: require('fast-rbac').default
+```
+
+The package now has an `exports` map, so deep imports into `dist` are blocked:
+
+| 2.x                                        | 3.x                                                                              |
+| ------------------------------------------ | -------------------------------------------------------------------------------- |
+| `require('fast-rbac/dist/index.js')`       | `require('fast-rbac')` (CommonJS build, `dist/index.cjs`)                        |
+| `import 'fast-rbac/dist/browser/index.js'` | `import 'fast-rbac'` (ES module build, `dist/index.js`)                          |
+| `fast-rbac/dist/utils`                     | Removed. `flatten` and `mergeRoles` were internal helpers and are not published. |
+
+If a tool loads files by path without going through `exports`: `dist/index.js` is now the ES module build, and the CommonJS build is `dist/index.cjs`.
+
+### Browser bundles removed
+
+The AMD, System and IIFE bundles (`dist/browser/rbac.bundle.amd.js`, `rbac.bundle.system.js`, `rbac.bundle.js`, `rbac.bundle.min.js`) and the unbundled `dist/browser/*.js` files are no longer published.
+
+- With a bundler (Vite, webpack, Rollup, esbuild), import `fast-rbac`. Bundlers pick the ES module build.
+- Without a bundler, load the ES module build in a module script instead of the global `RBAC` from the IIFE bundle:
+
+  ```html
+  <script type="module">
+    import RBAC from './node_modules/fast-rbac/dist/index.js';
+  </script>
+  ```
+
+### TypeScript
+
+- The types for `import` are `dist/index.d.ts` and the types for `require` are `dist/index.d.cts`. TypeScript finds them through `exports` with `"moduleResolution"` set to `node16`, `nodenext` or `bundler`.
+- Optional properties of `RBAC.Options`, `RBAC.RulesObject` and `RBAC.ResourcePermission` now also accept `undefined`, which helps projects that use `exactOptionalPropertyTypes`.
+
+### Rule changes
+
+- **An explicit empty or non-string `operation` grants nothing.** In 2.x, `{ name: 'post:read', operation: '' }` or `operation: null` fell back to splitting `name` on `:`, and a number was converted to a string. Omit `operation` to keep splitting `name`, or pass a non-empty string.
+- **Names containing `:` no longer collide.** In 2.x, role `a` with resource `b:c` and role `a:b` with resource `c` shared one rule. Now each gets its own rule, so access that came only from such a collision is no longer granted. See the notes under [Usage](#usage).
+- `name`, `operation` and `when` of a permission object are each read once, so a getter can't return different values to different checks.
 
 <sub>[Back to top](#toc)</sub>
 
